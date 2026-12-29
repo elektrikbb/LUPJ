@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<script type="module" crossorigin src="./assets/index-BrItWm--.js"></script>
+<link rel="stylesheet" crossorigin href="./assets/index-zwO80SCV.css">
+
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><link rel="icon" href="data:," /><title>Folio · PDF Language Reader</title>
+  <header>
+    <strong><i data-lucide="book-open"></i>Folio</strong>
+    <nav>
+      <button id="reader" class="active">
+        <i data-lucide="book-open-text"></i>Reader</button
+      ><button id="library"><i data-lucide="library"></i>Library</button
+      ><button id="vocab"><i data-lucide="layers"></i>Vocabulary</button>
+    </nav>
+    <button class="primary" id="upload">
+      <i data-lucide="plus"></i>Open PDF</button
+    ><input hidden type="file" accept="application/pdf" id="file" />
+  </header>
+  <main>
+    <section>
+      <div class="bar">
+        <i data-lucide="file-text"></i><b id="filename"></b>
+        <div class="row">
+          <button title="Previous page" id="prev">
+            <i data-lucide="chevron-left"></i></button
+          ><input id="num" aria-label="Page number" /> / <span id="count"></span
+          ><button title="Next page" id="next">
+            <i data-lucide="chevron-right"></i>
+          </button>
+        </div>
+        <div class="row">
+          <button title="Zoom out" id="minus">
+            <i data-lucide="minus"></i></button
+          ><button id="zoom" title="Reset zoom"></button
+          ><button title="Zoom in" id="plus"><i data-lucide="plus"></i></button
+          ><button id="fit" title="Fit width">
+            <i data-lucide="scan"></i>
+          </button>
+        </div>
+        <button title="Toggle vocabulary highlights" class="active" id="lights">
+          <i data-lucide="highlighter"></i>
+        </button>
+      </div>
+      <div id="desk"><div id="sheet"></div></div>
+    </section>
+    <aside>
+      <div class="bar">
+        <i data-lucide="notebook-text"></i><b>Term details</b
+        ><select aria-label="Reading language" id="lang"></select>
+      </div>
+      <article>
+        <div class="row">
+          <h1 id="word"></h1>
+          <button id="speak" title="Listen">
+            <i data-lucide="volume-2"></i></button
+          ><button id="remove" title="Delete term">
+            <i data-lucide="trash-2"></i>
+          </button>
+        </div>
+        <label>Learning status</label>
+        <div id="levels"></div>
+        <div class="row" id="legend">
+          <span>New</span><span>Learning</span><span>Known</span>
+        </div>
+        <label for="meaning">Translation</label
+        ><textarea
+          id="meaning"
+          rows="2"
+          placeholder="Add a translation…"
+        ></textarea>
+        <div class="row">
+          <a id="dict" target="_blank" rel="noopener"
+            >Wiktionary <i data-lucide="arrow-up-right"></i></a
+          ><a id="translate" target="_blank" rel="noopener"
+            >Google Translate <i data-lucide="arrow-up-right"></i
+          ></a>
+        </div>
+        <label for="note">Notes</label
+        ><textarea
+          id="note"
+          rows="2"
+          placeholder="Add a note, example or root word…"
+        ></textarea>
+        <label>In context</label>
+        <blockquote id="context"></blockquote>
+        <button id="save" class="primary"></button>
+      </article>
+      <p id="tip">Select a word or phrase on the page to study it.</p>
+    </aside>
+  </main>
+  <dialog>
+    <button id="closebox" aria-label="Close"><i data-lucide="x"></i></button>
+    <h2 id="heading"></h2>
+    <div id="body"></div>
+  </dialog>
+</html>
