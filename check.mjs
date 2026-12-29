@@ -11,9 +11,7 @@ p.on("console", (m) => {
 await p.goto(process.env.APP_URL ?? "http://localhost:5173");
 await p.waitForSelector(".textLayer span");
 await p.screenshot({ path: "/tmp/view.png" });
-console.log(
-  await p.evaluate(() => [...CSS.highlights].map(([k, v]) => [k, v.size])),
-);
+await p.waitForSelector(".ink i");
 console.log(await p.innerText("#context"));
 p.setDefaultTimeout(15000);
 await p.mouse.dblclick(317, 606);

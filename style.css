@@ -350,3 +350,58 @@ h2 {
 [hidden] {
   display: none !important;
 }
+#sheet {
+  isolation: isolate;
+}
+.ink {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+  mix-blend-mode: multiply;
+}
+.ink i {
+  position: absolute;
+  border-radius: 3px;
+}
+.textLayer {
+  z-index: 2;
+}
+#lookup {
+  background: #f3f7f5;
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin-top: 14px;
+  line-height: 1.45;
+  font-size: 13px;
+}
+#lookup .row {
+  justify-content: space-between;
+}
+#lookup label,
+#lookup .row a {
+  margin: 0;
+}
+#lookup input {
+  vertical-align: middle;
+  accent-color: var(--green);
+}
+#definition:not(:empty) {
+  margin-top: 10px;
+}
+#definition button {
+  padding: 5px 0;
+  text-align: left;
+  width: 100%;
+  justify-content: flex-start;
+  background: none;
+  color: #145f4e;
+}
+#definition button:hover {
+  text-decoration: underline;
+}
+#definition a {
+  display: inline-block;
+  font-size: 11px;
+}

@@ -1,3 +1,4 @@
+import { german } from "./dictionary.js";
 import * as pdf from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { get, set } from "idb-keyval";
@@ -105,11 +106,7 @@ const colors = [
   "#e7eae9",
 ];
 const statuses = ["New", "1", "2", "3", "4", "5", "Known", "Ignored"];
-const style = document.createElement("style");
-document.head.append(style);
 colors.forEach((c, i) => {
-  style.textContent +=
-    "::highlight(level" + i + "){background-color:" + c + "}";
   const b = document.createElement("button");
   b.style.background = c;
   b.title = statuses[i];
@@ -161,7 +158,12 @@ let doc,
 const key = (t) => lang.value + ":" + t.toLocaleLowerCase(lang.value);
 async function persist() {
   try {
-    await set(stateKey, { books, terms, current: id });
+    await set(stateKey, {
+      books,
+      terms,
+      current: id,
+      automatic: automatic.checked,
+    });
     return true;
   } catch (error) {
     console.error(error);
@@ -181,7 +183,14 @@ function choose(i) {
   [...levels.children].forEach((b, j) => b.classList.toggle("chosen", i === j));
   save.textContent = "Save term";
 }
+const automatic = $("#automatic");
+automatic.checked = state?.automatic ?? true;
+automatic.onchange = () => {
+  persist();
+  german(word.textContent, lang.value);
+};
 function edit(t, example = "") {
+  german(t, lang.value);
   panel.hidden = !t;
   if (!t) return;
   const data = terms[key(t)];
@@ -211,13 +220,19 @@ function edit(t, example = "") {
   $("aside").scrollTop = 0;
 }
 function highlight() {
-  if (!CSS.highlights) return;
-  CSS.highlights.clear();
+  sheet.querySelector(".ink")?.remove();
+  const ink = document.createElement("div");
+  ink.className = "ink";
+  ink.setAttribute("aria-hidden", "true");
+  const pageBox = sheet.getBoundingClientRect();
   if (!lights.classList.contains("active")) return;
-  const groups = colors.map(() => new Highlight());
+
   for (const [k, v] of Object.entries(terms)) {
     if (!k.startsWith(lang.value + ":") || v.status === 7) continue;
-    const esc = v.term.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g, "\\$&");
+    const esc = v.term
+      .trim()
+      .replace(/[.*+?^$\x7b\x7d()|[\]\\]/g, "\\$&")
+      .replace(/\s+/g, "\\s+");
     const loose = ["zh", "ja", "th"].includes(lang.value);
     const re = new RegExp(
       loose ? esc : "(?<![\\p{L}\\p{N}])" + esc + "(?![\\p{L}\\p{N}])",
@@ -232,10 +247,22 @@ function highlight() {
       const range = new Range();
       range.setStart(first.node, start - first.start);
       range.setEnd(last.node, end - last.start);
-      groups[v.status].add(range);
+      // Paint outside the PDF text layer, including for invisible OCR glyphs.
+      for (const box of range.getClientRects()) {
+        if (box.width < 0.5 || !box.height) continue;
+        const mark = document.createElement("i");
+        Object.assign(mark.style, {
+          left: box.left - pageBox.left + "px",
+          top: box.top - pageBox.top + "px",
+          width: box.width + "px",
+          height: box.height + "px",
+          background: colors[v.status],
+        });
+        ink.append(mark);
+      }
     }
   }
-  groups.forEach((g, i) => CSS.highlights.set("level" + i, g));
+  sheet.append(ink);
 }
 function sentence(offset) {
   const block = content.lastIndexOf("\n", offset) + 1;
@@ -255,10 +282,15 @@ function select() {
   if (!s.rangeCount || s.isCollapsed) return;
   const r = s.getRangeAt(0);
   if (!sheet.contains(r.commonAncestorContainer)) return;
-  const t = s.toString().trim().replace(/\s+/g, " ");
+  const first = nodes.find((n) => n.node === r.startContainer),
+    last = nodes.find((n) => n.node === r.endContainer);
+  const selected =
+    first && last
+      ? content.slice(first.start + r.startOffset, last.start + r.endOffset)
+      : s.toString();
+  const t = selected.trim().replace(/\s+/g, " ");
   if (!t || t.length > 350) return;
-  const n = nodes.find((n) => n.node === r.startContainer);
-  edit(t, sentence((n?.start || 0) + r.startOffset));
+  edit(t, sentence((first?.start || 0) + r.startOffset));
 }
 document.addEventListener("selectionchange", select);
 save.onclick = async () => {
@@ -289,7 +321,7 @@ remove.onclick = () => {
 };
 speak.onclick = () => {
   const u = new SpeechSynthesisUtterance(word.textContent);
-  u.lang = lang.value;
+  u.lang = lang.value === "de" ? "de-DE" : lang.value;
   u.onerror = () => alert("No voice available for this language.");
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
@@ -350,21 +382,25 @@ async function render(reset = true) {
   sheet.replaceChildren(canvas, layer);
   content = "";
   nodes = [];
+  let previous;
   for (const span of text.textDivs) {
     const node = span.firstChild;
     if (!node?.length) continue;
-    if (
-      content &&
-      nodes.at(-1).node.parentElement.style.fontSize !== span.style.fontSize
-    )
-      content += "\n";
-    else if (
-      content &&
-      !/\s$/.test(content) &&
-      !/^\s/.test(node.data) &&
-      span.previousSibling?.nodeName === "BR"
-    )
-      content += " ";
+    const box = span.getBoundingClientRect();
+    if (previous && !/\s$/.test(content) && !/^\s/.test(node.data)) {
+      const size = Math.min(previous.height, box.height);
+      const gap = Math.max(
+        box.left - previous.right,
+        previous.left - box.right,
+      );
+      const newLine =
+        span.previousSibling?.nodeName === "BR" ||
+        Math.abs(box.bottom - previous.bottom) > size * 0.65;
+      if (newLine && Math.abs(previous.height - box.height) > size * 0.3)
+        content += "\n";
+      else if (newLine || gap > size * 0.14) content += " ";
+    }
+    previous = box;
     const start = content.length;
     content += node.data;
     nodes.push({ node, start, end: content.length });
