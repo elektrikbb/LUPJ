@@ -6,7 +6,7 @@ Open a PDF and choose its language in Term details. Click a word or drag across 
 
 PDFs, vocabulary, library metadata and reading positions live in IndexedDB in the same browser profile and origin. The app migrates earlier Folio localStorage records on that origin. Browser permission for persistent storage is requested on import or term save and may be denied. Keep copies of PDFs and export vocabulary regularly. Clearing site data deletes them. Dictionary links send the term to the selected provider. Pronunciation depends on the browser's speech service. Highlighting uses the CSS Custom Highlight API. Text order, sentence detection and phrase matching depend on PDF text encoding and layout. No OCR or LUTE server is included.
 
-German mode automatically sends selected words or short phrases (up to five words and 80 characters) to Free Dictionary API. Disable Auto lookup in the German panel to stop requests. Results come from Wiktionary under CC BY-SA 4.0. Select a definition to use it in the translation field. The speaker uses your device's speech synthesis with de-DE. The dict.cc link opens a search for the same selection.
+German Auto lookup embeds the mobile dict.cc German–English search page for a selected word or short phrase (up to five words and 80 characters). The query is sent to dict.cc. Uncheck Auto lookup to stop requests and close the embedded page. Use the dict.cc shortcut to open the full search separately. Type any translation you want to save into the translation field.
 
 Saved terms are painted above the scanned image using browser text range coordinates. OCR alignment and accuracy depend on the embedded text layer. Image-only pages still need OCR.
 

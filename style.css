@@ -390,20 +390,19 @@ h2 {
 #definition:not(:empty) {
   margin-top: 10px;
 }
-#definition button {
-  padding: 5px 0;
-  text-align: left;
+#definition iframe {
+  display: block;
+  background: white;
   width: 100%;
-  justify-content: flex-start;
-  background: none;
-  color: #145f4e;
+  height: clamp(300px, 44dvh, 520px);
+  border: 1px solid var(--line);
+  border-radius: 6px;
 }
-#definition button:hover {
-  text-decoration: underline;
+#lookup {
+  padding: 9px 6px;
 }
-#definition a {
-  display: inline-block;
-  font-size: 11px;
+#lookup .row {
+  padding: 0 6px;
 }
 #dictcc {
   margin: 0 0 0 auto;
