@@ -405,3 +405,30 @@ h2 {
   display: inline-block;
   font-size: 11px;
 }
+#dictcc {
+  margin: 0 0 0 auto;
+  background: #fff0ca;
+  color: #684415;
+  font-weight: 700;
+  padding: 7px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+aside .bar {
+  padding: 0 14px;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 3;
+}
+#lang {
+  margin-left: 0;
+  max-width: 36%;
+}
+.ink .picked {
+  outline: 2px solid #2463ad;
+}
+.textLayer span {
+  cursor: pointer;
+}

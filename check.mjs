@@ -14,7 +14,13 @@ await p.screenshot({ path: "/tmp/view.png" });
 await p.waitForSelector(".ink i");
 console.log(await p.innerText("#context"));
 p.setDefaultTimeout(15000);
-await p.mouse.dblclick(317, 606);
+await p.mouse.click(317, 606);
+await p.waitForFunction(
+  () =>
+    document.querySelector("#word").textContent === "pequeño" &&
+    document.querySelector("#dictcc").href.endsWith("peque%C3%B1o") &&
+    document.querySelector(".picked")?.dataset.level === "0",
+);
 await p.waitForTimeout(120);
 console.log(await p.innerText("#word"));
 await p.fill("#meaning", "small");

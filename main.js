@@ -1,3 +1,4 @@
+import { pageWords } from "./words.mjs";
 import { german } from "./dictionary.js";
 import * as pdf from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -96,7 +97,7 @@ for (const code of "es en fr de it pt nl ru ja zh ko ar pl tr sv da no fi cs el 
     ),
   );
 const colors = [
-  "#cedffd",
+  "#c2ddff",
   "#ffcfc6",
   "#ffdfad",
   "#ffeda0",
@@ -219,47 +220,56 @@ function edit(t, example = "") {
   }
   $("aside").scrollTop = 0;
 }
+let hits = [];
+sheet.addEventListener("click", (event) => {
+  if (event.detail > 1 || !getSelection().isCollapsed) return;
+  const page = sheet.getBoundingClientRect();
+  const x = event.clientX - page.left,
+    y = event.clientY - page.top;
+  const hit = hits.find(
+    (b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom,
+  );
+  if (!hit) return;
+  edit(hit.item.term, sentence(hit.item.start));
+  for (const b of hits) b.mark.classList.toggle("picked", b.item === hit.item);
+});
 function highlight() {
+  hits = [];
   sheet.querySelector(".ink")?.remove();
   const ink = document.createElement("div");
   ink.className = "ink";
   ink.setAttribute("aria-hidden", "true");
   const pageBox = sheet.getBoundingClientRect();
-  if (!lights.classList.contains("active")) return;
-
-  for (const [k, v] of Object.entries(terms)) {
-    if (!k.startsWith(lang.value + ":") || v.status === 7) continue;
-    const esc = v.term
-      .trim()
-      .replace(/[.*+?^$\x7b\x7d()|[\]\\]/g, "\\$&")
-      .replace(/\s+/g, "\\s+");
-    const loose = ["zh", "ja", "th"].includes(lang.value);
-    const re = new RegExp(
-      loose ? esc : "(?<![\\p{L}\\p{N}])" + esc + "(?![\\p{L}\\p{N}])",
-      "giu",
-    );
-    for (const m of content.matchAll(re)) {
-      const start = m.index,
-        end = start + m[0].length;
-      const first = nodes.find((n) => n.end > start),
-        last = nodes.find((n) => n.end >= end);
-      if (!first || !last) continue;
-      const range = new Range();
-      range.setStart(first.node, start - first.start);
-      range.setEnd(last.node, end - last.start);
-      // Paint outside the PDF text layer, including for invisible OCR glyphs.
-      for (const box of range.getClientRects()) {
-        if (box.width < 0.5 || !box.height) continue;
-        const mark = document.createElement("i");
-        Object.assign(mark.style, {
-          left: box.left - pageBox.left + "px",
-          top: box.top - pageBox.top + "px",
-          width: box.width + "px",
-          height: box.height + "px",
-          background: colors[v.status],
-        });
-        ink.append(mark);
-      }
+  const visible = lights.classList.contains("active");
+  for (const item of pageWords(content, lang.value, terms)) {
+    const { start, end, status } = item;
+    const first = nodes.find((n) => n.end > start),
+      last = nodes.find((n) => n.end >= end);
+    if (!first || !last) continue;
+    const range = new Range();
+    range.setStart(first.node, start - first.start);
+    range.setEnd(last.node, end - last.start);
+    // Paint outside the PDF text layer, including for invisible OCR glyphs.
+    for (const box of range.getClientRects()) {
+      if (box.width < 0.5 || !box.height) continue;
+      const mark = document.createElement("i");
+      Object.assign(mark.style, {
+        left: box.left - pageBox.left + "px",
+        top: box.top - pageBox.top + "px",
+        width: box.width + "px",
+        height: box.height + "px",
+        background: visible && status !== 7 ? colors[status] : "transparent",
+      });
+      mark.dataset.level = status;
+      hits.push({
+        item,
+        mark,
+        left: box.left - pageBox.left,
+        right: box.right - pageBox.left,
+        top: box.top - pageBox.top,
+        bottom: box.bottom - pageBox.top,
+      });
+      ink.append(mark);
     }
   }
   sheet.append(ink);
@@ -406,7 +416,7 @@ async function render(reset = true) {
     nodes.push({ node, start, end: content.length });
   }
   tip.textContent = content.trim()
-    ? "Select a word or phrase on the page to study it."
+    ? "Click a word or drag across a phrase. Blue means new."
     : "No selectable text on this page. A scanned PDF needs OCR.";
   highlight();
   if (reset) {

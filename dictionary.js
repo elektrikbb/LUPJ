@@ -22,9 +22,10 @@ export function german(term, language) {
   clearTimeout(timer);
   pending?.abort();
   lookup.hidden = language !== "de" || !term;
-  if (lookup.hidden) return;
+
   term = term.trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
   link.href = "https://www.dict.cc/?s=" + encodeURIComponent(term);
+  if (lookup.hidden) return;
   result.replaceChildren();
   if (!auto.checked) return;
   if (!term || term.length > 80 || term.split(/\s+/).length > 5) {
