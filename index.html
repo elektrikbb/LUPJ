@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
-<script type="module" crossorigin src="./assets/index-BrItWm--.js"></script>
-<link rel="stylesheet" crossorigin href="./assets/index-zwO80SCV.css">
+<script type="module" crossorigin src="./assets/index-BZSkeKUd.js"></script>
+<link rel="stylesheet" crossorigin href="./assets/index-D9FG_TcO.css">
 
   <meta charset="utf-8" /><meta
     name="viewport"
@@ -48,7 +48,13 @@
     </section>
     <aside>
       <div class="bar">
-        <i data-lucide="notebook-text"></i><b>Term details</b
+        <b>Term details</b
+        ><a
+          id="dictcc"
+          href="https://www.dict.cc/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >dict.cc ↗</a
         ><select aria-label="Reading language" id="lang"></select>
       </div>
       <article>
@@ -59,6 +65,15 @@
           ><button id="remove" title="Delete term">
             <i data-lucide="trash-2"></i>
           </button>
+        </div>
+        <div id="lookup" hidden>
+          <div class="row">
+            <label
+              ><input type="checkbox" checked id="automatic" /> Auto
+              lookup</label
+            >
+          </div>
+          <div aria-live="polite" id="definition"></div>
         </div>
         <label>Learning status</label>
         <div id="levels"></div>
