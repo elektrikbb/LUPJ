@@ -190,7 +190,14 @@ automatic.onchange = () => {
   persist();
   german(word.textContent, lang.value);
 };
-function edit(t, example = "") {
+let selectionParts = [];
+function edit(t, example = "", parts = []) {
+  selectionParts = parts;
+  for (const b of hits)
+    b.mark.classList.toggle(
+      "picked",
+      parts.some((part) => part.start === b.item.start),
+    );
   german(t, lang.value);
   panel.hidden = !t;
   if (!t) return;
@@ -230,8 +237,11 @@ sheet.addEventListener("click", (event) => {
     (b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom,
   );
   if (!hit) return;
-  edit(hit.item.term, sentence(hit.item.start));
-  for (const b of hits) b.mark.classList.toggle("picked", b.item === hit.item);
+  const parts =
+    event.ctrlKey || event.metaKey ? [...selectionParts, hit.item] : [hit.item];
+  const phrase = parts.map((part) => part.term).join(" ");
+  const examples = new Set(parts.map((part) => sentence(part.start)));
+  edit(phrase, [...examples].join(" … "), parts);
 });
 function highlight() {
   hits = [];
@@ -300,7 +310,8 @@ function select() {
       : s.toString();
   const t = selected.trim().replace(/\s+/g, " ");
   if (!t || t.length > 350) return;
-  edit(t, sentence((first?.start || 0) + r.startOffset));
+  const start = (first?.start || 0) + r.startOffset;
+  edit(t, sentence(start), [{ term: t, start }]);
 }
 document.addEventListener("selectionchange", select);
 save.onclick = async () => {
@@ -416,7 +427,7 @@ async function render(reset = true) {
     nodes.push({ node, start, end: content.length });
   }
   tip.textContent = content.trim()
-    ? "Click a word or drag across a phrase. Blue means new."
+    ? "Click a word. Ctrl-click or ⌘-click to add words, or drag to select a phrase. Blue means new."
     : "No selectable text on this page. A scanned PDF needs OCR.";
   highlight();
   if (reset) {
