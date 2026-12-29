@@ -23,3 +23,9 @@ Type or select a root in the separate Root / base form field and save the inflec
 The footer and Library count distinct case-insensitive word forms across the PDF's available text and OCR layers. Labels in the book's active language also count, each as one term. A word is defined when it has a nonblank saved translation. Inflections count independently. Defining a phrase does not define its component words. Counts use a local IndexedDB cache and may reflect OCR errors.
 
 Use the bookmark icon below the PDF to toggle a bookmark. Open Bookmarks to name, revisit or remove saved pages. Bookmarks are local to each book and browser, separate from the last page read.
+
+## Joining split words
+
+Click the first fragment, then Ctrl-click (⌘-click on Mac) the following fragments in PDF reading order on the same page. In **Join fragments**, choose Space, Hyphen or No space for each boundary. The dictionary uses the new spelling immediately. **Save term** stores the combined vocabulary entry and links the selected positions in this book, page and language. Both pieces retain their printed positions and share the entry's hover text and learning color. A single word elsewhere with the full combined spelling uses the same vocabulary entry. The individual fragments elsewhere retain their own entries.
+
+Click a linked fragment and choose **Separate on this page** to remove the link without deleting vocabulary. Discontinuous selections still use normal Ctrl-click concatenation. The book inventory includes joined entries alongside the distinct forms extracted from the PDF. Run `node join-check.mjs` against the dev server to test split-word behavior.

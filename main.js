@@ -238,6 +238,9 @@ function inventory(k, b) {
   const list = wordLists.get(k + ":" + b.language);
   if (!list) return progress.get(k) || "Counting words…";
   const unique = new Set(list);
+  for (const j of b.joins || [])
+    if (j.language === b.language)
+      unique.add(j.term.toLocaleLowerCase(b.language));
   for (const point of b.points || [])
     if (point.language === b.language)
       unique.add(point.term.toLocaleLowerCase(b.language));
@@ -379,8 +382,85 @@ listMarks.onclick = () => {
   }
 };
 
+const controls = $("#joinControls");
+let draftJoin;
+function configureJoin(parts, separators) {
+  controls.replaceChildren();
+  controls.hidden = true;
+  draftJoin = null;
+  const linked = parts.length === 1 && parts[0].join;
+  const pieces = linked ? parts[0].parts : parts;
+  if (
+    pieces.length < 2 ||
+    !pieces.every(
+      (p, i) =>
+        Number.isInteger(p.ordinal) &&
+        (!i || p.ordinal === pieces[i - 1].ordinal + 1),
+    )
+  )
+    return;
+  controls.hidden = false;
+  const fragments = pieces.map((p) => p.term);
+  const gaps = separators || linked?.gaps || fragments.slice(1).map(() => " ");
+  draftJoin = {
+    page: book.page,
+    language: lang.value,
+    ordinal: pieces[0].ordinal,
+    fragments,
+    gaps,
+  };
+  const label = document.createElement("b");
+  label.textContent = "Join fragments";
+  controls.append(label);
+  gaps.forEach((gap, i) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const selector = document.createElement("select");
+    selector.setAttribute(
+      "aria-label",
+      "Join " + fragments[i] + " and " + fragments[i + 1],
+    );
+    for (const [name, value] of [
+      ["Space", " "],
+      ["Hyphen", "-"],
+      ["No space", ""],
+    ])
+      selector.add(new Option(name, value));
+    selector.value = gap;
+    selector.onchange = () => {
+      const next = gaps.slice();
+      next[i] = selector.value;
+      const t = fragments.reduce(
+        (s, f, j) => s + (j ? next[j - 1] : "") + f,
+        "",
+      );
+      const previous = word.textContent;
+      const fields = [meaning.value, note.value, rootField.value, level];
+      edit(t, context.textContent, parts, next);
+      if (!terms[key(previous)] && !terms[key(t)]) {
+        [meaning.value, note.value, rootField.value] = fields;
+        choose(fields[3]);
+      }
+    };
+    row.append(fragments[i], selector, fragments[i + 1]);
+    controls.append(row);
+  });
+  if (linked) {
+    const unlink = document.createElement("button");
+    unlink.textContent = "Separate on this page";
+    unlink.onclick = async () => {
+      book.joins = book.joins.filter((j) => j !== linked);
+      await persist();
+      highlight();
+      edit("");
+    };
+    controls.append(unlink);
+  }
+}
+
 let selectionParts = [];
-function edit(t, example = "", parts = []) {
+function edit(t, example = "", parts = [], separators) {
+  configureJoin(parts, separators);
   selectionParts = parts;
   for (const point of sheet.querySelectorAll(".point"))
     point.classList.toggle(
@@ -581,35 +661,38 @@ function highlight() {
   ink.setAttribute("aria-hidden", "true");
   const pageBox = sheet.getBoundingClientRect();
   const visible = lights.classList.contains("active");
-  for (const item of pageWords(content, lang.value, terms)) {
-    const { start, end, status } = item;
-    const first = nodes.find((n) => n.end > start),
-      last = nodes.find((n) => n.end >= end);
-    if (!first || !last) continue;
-    const range = new Range();
-    range.setStart(first.node, start - first.start);
-    range.setEnd(last.node, end - last.start);
-    // Paint outside the PDF text layer, including for invisible OCR glyphs.
-    for (const box of range.getClientRects()) {
-      if (box.width < 0.5 || !box.height) continue;
-      const mark = document.createElement("i");
-      Object.assign(mark.style, {
-        left: box.left - pageBox.left + "px",
-        top: box.top - pageBox.top + "px",
-        width: box.width + "px",
-        height: box.height + "px",
-        background: visible && status !== 7 ? colors[status] : "transparent",
-      });
-      mark.dataset.level = status;
-      hits.push({
-        item,
-        mark,
-        left: box.left - pageBox.left,
-        right: box.right - pageBox.left,
-        top: box.top - pageBox.top,
-        bottom: box.bottom - pageBox.top,
-      });
-      ink.append(mark);
+  const joins = (book.joins || []).filter((j) => j.page === book.page);
+  for (const item of pageWords(content, lang.value, terms, joins)) {
+    const { status } = item;
+    for (const { start, end } of item.parts || [item]) {
+      const first = nodes.find((n) => n.end > start),
+        last = nodes.find((n) => n.end >= end);
+      if (!first || !last) continue;
+      const range = new Range();
+      range.setStart(first.node, start - first.start);
+      range.setEnd(last.node, end - last.start);
+      // Paint outside the PDF text layer, including for invisible OCR glyphs.
+      for (const box of range.getClientRects()) {
+        if (box.width < 0.5 || !box.height) continue;
+        const mark = document.createElement("i");
+        Object.assign(mark.style, {
+          left: box.left - pageBox.left + "px",
+          top: box.top - pageBox.top + "px",
+          width: box.width + "px",
+          height: box.height + "px",
+          background: visible && status !== 7 ? colors[status] : "transparent",
+        });
+        mark.dataset.level = status;
+        hits.push({
+          item,
+          mark,
+          left: box.left - pageBox.left,
+          right: box.right - pageBox.left,
+          top: box.top - pageBox.top,
+          bottom: box.bottom - pageBox.top,
+        });
+        ink.append(mark);
+      }
     }
   }
   sheet.append(ink);
@@ -659,7 +742,17 @@ save.onclick = async () => {
     }
     visited.add(key(t));
   }
+  const link = draftJoin && { ...draftJoin, term };
+  if (link) {
+    const overlaps = (j) =>
+      j.page === link.page &&
+      j.language === link.language &&
+      j.ordinal < link.ordinal + link.fragments.length &&
+      link.ordinal < j.ordinal + j.fragments.length;
+    book.joins = [...(book.joins || []).filter((j) => !overlaps(j)), link];
+  }
   terms[key(term)] = {
+    localJoin: terms[key(term)]?.localJoin ?? Boolean(link),
     root,
     term,
     status: level,
@@ -670,13 +763,20 @@ save.onclick = async () => {
   if (!(await persist()) || word.textContent !== term) return;
   getSelection().removeAllRanges();
   highlight();
-  edit(term, context.textContent, selectionParts);
+  const joined = link && hits.find((h) => h.item.join === link);
+  edit(term, context.textContent, joined ? [joined.item] : selectionParts);
   save.textContent = "✓ Saved";
 };
 for (const field of [meaning, note, rootField])
   field.oninput = () => (save.textContent = "Save term");
 remove.onclick = () => {
   if (confirm("Delete this term?")) {
+    for (const b of Object.values(books))
+      if (b.joins)
+        b.joins = b.joins.filter(
+          (j) =>
+            j.language !== lang.value || key(j.term) !== key(word.textContent),
+        );
     delete terms[key(word.textContent)];
     persist();
     highlight();
