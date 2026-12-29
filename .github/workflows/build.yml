@@ -1,0 +1,32 @@
+name: Update production branch
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: production-branch
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Update gh-pages without rewriting history
+        run: |
+          git fetch origin gh-pages
+          git worktree add --detach ../production FETCH_HEAD
+          rsync -a --delete --exclude=.git dist/ ../production/
+          cd ../production
+          touch .nojekyll
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Build $GITHUB_SHA"
+          git push origin HEAD:gh-pages
