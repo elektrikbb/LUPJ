@@ -1,6 +1,6 @@
 import * as pdf from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { get, set, del } from "idb-keyval";
+import { get, set } from "idb-keyval";
 import {
   createIcons,
   BookOpen,
@@ -120,9 +120,20 @@ colors.forEach((c, i) => {
 });
 icons();
 const sample = { name: "La costa.pdf", page: 1, language: "es" };
-let books = JSON.parse(localStorage.books || "null") || { sample };
+const stateKey = "LUPJ:state:v1";
+const state = await get(stateKey).catch((error) => {
+  alert("Cannot access IndexedDB. Enable site storage and reload Folio.");
+  throw error;
+});
+const legacy =
+  !state && localStorage.books && localStorage.terms
+    ? JSON.parse(localStorage.books)
+    : null;
+const migrate = legacy?.sample?.name === sample.name;
+let books = state?.books ?? (migrate ? legacy : { sample });
 let terms =
-  JSON.parse(localStorage.terms || "null") ||
+  state?.terms ??
+  (migrate ? JSON.parse(localStorage.terms) : null) ??
   Object.fromEntries(
     [
       ["pueblo", "village, town", 3, "Masculine noun · el pueblo"],
@@ -148,11 +159,23 @@ let doc,
   nodes = [],
   revision = 0;
 const key = (t) => lang.value + ":" + t.toLocaleLowerCase(lang.value);
-function persist() {
-  localStorage.books = JSON.stringify(books);
-  localStorage.terms = JSON.stringify(terms);
-  localStorage.current = id;
+async function persist() {
+  try {
+    await set(stateKey, { books, terms, current: id });
+    return true;
+  } catch (error) {
+    console.error(error);
+    alert(
+      "Could not save changes in IndexedDB. Check free space and browser storage settings.",
+    );
+    return false;
+  }
 }
+function requestPersistence() {
+  navigator.storage?.persist?.().catch(console.warn);
+}
+const base = new URL(import.meta.env.BASE_URL, document.baseURI).href;
+
 function choose(i) {
   level = i;
   [...levels.children].forEach((b, j) => b.classList.toggle("chosen", i === j));
@@ -238,7 +261,8 @@ function select() {
   edit(t, sentence((n?.start || 0) + r.startOffset));
 }
 document.addEventListener("selectionchange", select);
-save.onclick = () => {
+save.onclick = async () => {
+  requestPersistence();
   const term = word.textContent;
   terms[key(term)] = {
     term,
@@ -247,7 +271,7 @@ save.onclick = () => {
     translation: meaning.value,
     example: context.textContent,
   };
-  persist();
+  if (!(await persist()) || word.textContent !== term) return;
   getSelection().removeAllRanges();
   highlight();
   edit(term);
@@ -369,14 +393,15 @@ async function openBook(k, blob) {
   try {
     const source = {
       ...(k === "sample"
-        ? { url: "/Costa.pdf" }
+        ? { url: base + "Costa.pdf" }
         : { data: await (blob || (await get(k))).arrayBuffer() }),
-      standardFontDataUrl: "/standard_fonts/",
-      cMapUrl: "/cmaps/",
+      standardFontDataUrl: base + "standard_fonts/",
+      cMapUrl: base + "cmaps/",
       cMapPacked: true,
     };
     const loaded = await pdf.getDocument(source).promise;
     if (blob) {
+      requestPersistence();
       await set(k, blob);
       books[k] = { name: blob.name, page: 1, language: lang.value };
     }
@@ -391,6 +416,8 @@ async function openBook(k, blob) {
     await render();
   } catch (e) {
     console.error(e);
+    if (e.name === "QuotaExceededError")
+      return alert("Storage full. Free up space to import this PDF.");
     alert("Cannot open this PDF. Try an unlocked PDF file.");
   }
 }
@@ -474,4 +501,9 @@ vocab.onclick = () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 };
-openBook(localStorage.current || "sample");
+id = state?.current || (migrate && localStorage.current) || "sample";
+if (migrate && (await persist())) {
+  for (const field of ["books", "terms", "current"])
+    localStorage.removeItem(field);
+}
+openBook(id);

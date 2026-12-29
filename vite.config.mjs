@@ -3,4 +3,4 @@ for (const dir of ["cmaps", "standard_fonts"])
   cpSync("node_modules/pdfjs-dist/" + dir, "public/" + dir, {
     recursive: true,
   });
-export default { build: { target: "esnext" } };
+export default { base: "./", build: { target: "esnext" } };
