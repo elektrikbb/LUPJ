@@ -479,3 +479,63 @@ aside .bar {
 #pointLanguage {
   margin: 12px 0 0;
 }
+footer {
+  display: flex;
+  align-items: center;
+  padding: 4px 16px;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: #44605a;
+}
+#stats {
+  margin-right: auto;
+}
+#bookmark[aria-pressed="true"] svg {
+  fill: var(--green);
+  color: var(--green);
+}
+#rootWord {
+  width: 100%;
+}
+#family {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+#family button {
+  background: #e6f2ec;
+  color: var(--green);
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#body .bookrow {
+  flex-direction: column;
+  align-items: flex-start;
+  font-weight: 600;
+}
+.bookrow small {
+  font-weight: 400;
+  color: #56736a;
+}
+.markrow {
+  margin-bottom: 10px;
+}
+.markrow button {
+  white-space: nowrap;
+  color: var(--green);
+}
+.markrow input {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  footer {
+    font-size: 12px;
+    padding: 2px 6px;
+  }
+  footer button {
+    padding: 7px;
+  }
+}

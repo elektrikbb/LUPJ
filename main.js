@@ -190,6 +190,195 @@ automatic.onchange = () => {
   persist();
   german(word.textContent, lang.value);
 };
+const rootField = $("#rootWord"),
+  family = $("#family"),
+  suggestions = $("#roots");
+let relatives = new Map();
+function rebuildFamilies() {
+  relatives = new Map();
+  const options = new Map();
+  for (const [k, v] of Object.entries(terms)) {
+    if (!k.startsWith(lang.value + ":")) continue;
+    options.set(k, v.term);
+    if (!v.root) continue;
+    const parent = key(v.root);
+    options.set(parent, v.root);
+    if (!relatives.has(parent)) relatives.set(parent, []);
+    relatives.get(parent).push(v);
+  }
+  suggestions.replaceChildren(
+    ...[...options.values()]
+      .sort((a, b) => a.localeCompare(b, lang.value))
+      .map((t) => new Option(t, t)),
+  );
+}
+function renderFamily(t) {
+  family.replaceChildren();
+  const parent = terms[key(t)]?.root;
+  const children = relatives.get(key(parent || t)) || [];
+  for (const name of [parent, ...children.map((v) => v.term)]) {
+    if (!name || key(name) === key(t)) continue;
+    const b = document.createElement("button");
+    const data = terms[key(name)];
+    b.textContent =
+      (name === parent ? "Root · " : "") +
+      name +
+      (data?.translation ? " — " + data.translation : "");
+    b.onclick = () => edit(name);
+    family.append(b);
+  }
+}
+const stats = $("#stats"),
+  bookmark = $("#bookmark"),
+  listMarks = $("#listMarks");
+const progress = new Map();
+let indexing = false;
+const wordLists = new Map();
+function inventory(k, b) {
+  const list = wordLists.get(k + ":" + b.language);
+  if (!list) return progress.get(k) || "Counting words…";
+  const unique = new Set(list);
+  for (const point of b.points || [])
+    if (point.language === b.language)
+      unique.add(point.term.toLocaleLowerCase(b.language));
+  let defined = 0;
+  for (const t of unique)
+    if (terms[b.language + ":" + t]?.translation?.trim()) defined++;
+  return (
+    unique.size.toLocaleString() +
+    " unique · " +
+    defined.toLocaleString() +
+    " defined"
+  );
+}
+function updateBar() {
+  if (!book) return;
+  stats.textContent = inventory(id, book);
+  const saved = Object.hasOwn(book.bookmarks || {}, book.page);
+  bookmark.setAttribute("aria-pressed", saved);
+  bookmark.title = saved ? "Remove bookmark" : "Bookmark this page";
+  bookmark.setAttribute("aria-label", bookmark.title);
+  listMarks.textContent =
+    "Bookmarks (" + Object.keys(book.bookmarks || {}).length + ")";
+  for (const row of body.querySelectorAll("[data-book]")) {
+    const b = books[row.dataset.book];
+    row.textContent =
+      inventory(row.dataset.book, b) +
+      " · " +
+      Object.keys(b.bookmarks || {}).length +
+      " bookmarks";
+  }
+}
+async function indexBooks() {
+  if (indexing) return;
+  indexing = true;
+  try {
+    while (true) {
+      const k = [id, ...Object.keys(books)].find(
+        (k) => !wordLists.has(k + ":" + books[k].language) && !progress.has(k),
+      );
+      if (!k) break;
+      const b = books[k],
+        language = b.language,
+        cache = k + ":" + language;
+      let source;
+      try {
+        const saved = await get("words:v1:" + cache);
+        if (saved) {
+          wordLists.set(cache, saved);
+          continue;
+        }
+        source = await pdf.getDocument({
+          ...(k === "sample"
+            ? { url: base + "Costa.pdf" }
+            : { data: await (await get(k)).arrayBuffer() }),
+          standardFontDataUrl: base + "standard_fonts/",
+          cMapUrl: base + "cmaps/",
+          cMapPacked: true,
+        }).promise;
+        const words = new Set(),
+          segmenter = new Intl.Segmenter(language, { granularity: "word" });
+        let skipped = 0;
+        for (let n = 1; n <= source.numPages; n++) {
+          if (language !== b.language) break;
+          progress.set(k, "Counting words · " + n + "/" + source.numPages);
+          if (n === 1 || n % 10 === 0) updateBar();
+          const page = await source.getPage(n);
+          try {
+            const { items } = await page.getTextContent();
+            const text = items
+              .map((i) => (i.str || "") + (i.hasEOL ? " " : ""))
+              .join("");
+            for (const { segment, isWordLike } of segmenter.segment(text))
+              if (isWordLike && /\p{L}/u.test(segment))
+                words.add(segment.toLocaleLowerCase(language));
+          } catch {
+            skipped++;
+          }
+          page.cleanup();
+          if (n % 5 === 0)
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        progress.delete(k);
+        if (language !== b.language) continue;
+        if (skipped) throw Error("Some pages could not be read");
+        const list = [...words];
+        wordLists.set(cache, list);
+        await set("words:v1:" + cache, list);
+      } catch (error) {
+        console.warn(error);
+        progress.set(k, "Count unavailable");
+      } finally {
+        updateBar();
+        if (source) await source.destroy();
+      }
+    }
+  } finally {
+    indexing = false;
+  }
+}
+bookmark.onclick = () => {
+  if (!book) return;
+  const marks = (book.bookmarks ??= {});
+  if (Object.hasOwn(marks, book.page)) delete marks[book.page];
+  else marks[book.page] = "";
+  updateBar();
+  persist();
+};
+listMarks.onclick = () => {
+  if (!book) return;
+  show("Bookmarks");
+  const pages = Object.keys(book.bookmarks || {});
+  if (!pages.length)
+    body.textContent = "Use the bookmark icon below the PDF to save a page.";
+  for (const page of pages) {
+    const row = document.createElement("div");
+    row.className = "row markrow";
+    const jump = action("Page " + page, () => {
+      modal.close();
+      go(page);
+    });
+    const label = document.createElement("input");
+    label.placeholder = "Add a name";
+    label.setAttribute("aria-label", "Bookmark name for page " + page);
+    label.value = book.bookmarks[page];
+    label.oninput = () => {
+      book.bookmarks[page] = label.value;
+      persist();
+    };
+    const remove = action("Remove", () => {
+      delete book.bookmarks[page];
+      row.remove();
+      updateBar();
+      persist();
+      if (!Object.keys(book.bookmarks).length)
+        body.textContent = "No bookmarks yet.";
+    });
+    row.append(jump, label, remove);
+    body.append(row);
+  }
+};
+
 let selectionParts = [];
 function edit(t, example = "", parts = []) {
   selectionParts = parts;
@@ -209,6 +398,8 @@ function edit(t, example = "", parts = []) {
   const data = terms[key(t)];
   word.textContent = t;
   meaning.value = data?.translation || "";
+  rootField.value = data?.root || "";
+  renderFamily(t);
   note.value = data?.notes || "";
   choose(data?.status ?? 0);
   remove.hidden = !data;
@@ -256,8 +447,28 @@ sheet.addEventListener("pointermove", (event) => {
   const item = hitAt(event);
   if (!item) return hidePreview();
   const data = terms[key(item.term)];
-  if (!item.pin && !data?.translation && !data?.notes) return hidePreview();
+  const root = data?.root;
+  const forms = relatives.get(key(root || item.term)) || [];
   const lines = [item.term, data?.translation, data?.notes].filter(Boolean);
+  if (root)
+    lines.push(
+      "Root · " +
+        root +
+        (terms[key(root)]?.translation
+          ? " — " + terms[key(root)].translation
+          : ""),
+    );
+  const others = forms.filter((v) => key(v.term) !== key(item.term));
+  if (others.length)
+    lines.push(
+      "Forms · " +
+        others
+          .map(
+            (v) => v.term + (v.translation ? " (" + v.translation + ")" : ""),
+          )
+          .join(", "),
+    );
+  if (!item.pin && lines.length === 1) return hidePreview();
   const label = lines.join("\n");
   if (preview.hidden || preview.textContent !== label) {
     preview.textContent = label;
@@ -360,6 +571,9 @@ sheet.addEventListener("click", (event) => {
   edit(phrase, [...examples].join(" … "), parts);
 });
 function highlight() {
+  rebuildFamilies();
+  updateBar();
+  indexBooks();
   hits = [];
   sheet.querySelector(".ink")?.remove();
   const ink = document.createElement("div");
@@ -435,7 +649,18 @@ document.addEventListener("selectionchange", select);
 save.onclick = async () => {
   requestPersistence();
   const term = word.textContent;
+  const root = rootField.value.trim().replace(/\s+/g, " ");
+  const visited = new Set([key(term)]);
+  for (let t = root; t; t = terms[key(t)]?.root) {
+    if (visited.has(key(t))) {
+      alert("Choose a different root to avoid a circular link.");
+      rootField.focus();
+      return;
+    }
+    visited.add(key(t));
+  }
   terms[key(term)] = {
+    root,
     term,
     status: level,
     notes: note.value,
@@ -448,7 +673,7 @@ save.onclick = async () => {
   edit(term, context.textContent, selectionParts);
   save.textContent = "✓ Saved";
 };
-for (const field of [meaning, note])
+for (const field of [meaning, note, rootField])
   field.oninput = () => (save.textContent = "Save term");
 remove.onclick = () => {
   if (confirm("Delete this term?")) {
@@ -638,11 +863,17 @@ function action(label, fn) {
 }
 library.onclick = () => {
   show("Library");
-  for (const [k, b] of Object.entries(books))
-    action(
+  for (const [k, b] of Object.entries(books)) {
+    const row = action(
       b.name + " · " + b.language.toUpperCase() + " · Page " + b.page,
       () => openBook(k),
     );
+    row.className = "bookrow";
+    const summary = document.createElement("small");
+    summary.dataset.book = k;
+    row.append(summary);
+  }
+  updateBar();
   action("+ Open PDF", () => {
     modal.close();
     file.click();
@@ -657,10 +888,18 @@ vocab.onclick = () => {
   search.placeholder = "Search " + lang.selectedOptions[0].text + " terms";
   body.append(search);
   const rows = items.map((v) =>
-    action(v.term + " — " + v.translation + " · " + statuses[v.status], () => {
-      modal.close();
-      edit(v.term);
-    }),
+    action(
+      v.term +
+        " — " +
+        v.translation +
+        " · " +
+        statuses[v.status] +
+        (v.root ? " · Root " + v.root : ""),
+      () => {
+        modal.close();
+        edit(v.term);
+      },
+    ),
   );
   search.oninput = () =>
     rows.forEach(

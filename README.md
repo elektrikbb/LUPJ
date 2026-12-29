@@ -15,3 +15,11 @@ Click any blue word to open its entry. New words appear in blue without being ad
 After changes, push the tested source to elektrikbb/LUPJ main and republish the private Folio Site. The gh-pages branch contains the static build and is separate from the private Site.
 
 Hover over a saved word for its translation and notes. Ctrl-right-click anywhere on a PDF, including image-only pages, to place a vocabulary point. Enter a word and choose its language (German by default). Adding the point switches the document to that language. Points belong to a document, page and language. Click a point to study it or Ctrl-right-click it to rename or remove it without deleting vocabulary. The reader stores point locations in IndexedDB. Vocabulary JSON exports do not include locations.
+
+## Word families, book totals and bookmarks
+
+Type or select a root in the separate Root / base form field and save the inflected word. For example, link *ging* and *geht* to *gehen*. Hover over *gehen* to see its forms even before defining it. Click a related form in the editor to open its entry. Links are manual and language-specific. Existing notes remain untouched.
+
+The footer and Library count distinct case-insensitive word forms across the PDF's available text and OCR layers. Labels in the book's active language also count, each as one term. A word is defined when it has a nonblank saved translation. Inflections count independently. Defining a phrase does not define its component words. Counts use a local IndexedDB cache and may reflect OCR errors.
+
+Use the bookmark icon below the PDF to toggle a bookmark. Open Bookmarks to name, revisit or remove saved pages. Bookmarks are local to each book and browser, separate from the last page read.

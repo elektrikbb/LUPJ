@@ -43,6 +43,17 @@
         </button>
       </div>
       <div id="desk"><div id="sheet"></div></div>
+      <footer>
+        <span
+          id="stats"
+          title="Distinct words and labels with saved translations across the entire book"
+        ></span
+        ><button id="bookmark" title="Bookmark this page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M6 3h12v18l-6-4-6 4z" />
+          </svg></button
+        ><button id="listMarks">Bookmarks</button>
+      </footer>
     </section>
     <aside>
       <div class="bar">
@@ -92,11 +103,19 @@
             >Google Translate <i data-lucide="arrow-up-right"></i
           ></a>
         </div>
+        <label for="rootWord">Root / base form</label>
+        <input
+          id="rootWord"
+          list="roots"
+          autocomplete="off"
+          placeholder="Type or choose a root"
+        /><datalist id="roots"></datalist>
+        <div id="family"></div>
         <label for="note">Notes</label
         ><textarea
           id="note"
           rows="2"
-          placeholder="Add a note, example or root word…"
+          placeholder="Add a note or example…"
         ></textarea>
         <label>In context</label>
         <blockquote id="context"></blockquote>
