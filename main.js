@@ -1,0 +1,477 @@
+import * as pdf from "pdfjs-dist";
+import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { get, set, del } from "idb-keyval";
+import {
+  createIcons,
+  BookOpen,
+  BookOpenText,
+  Library,
+  Layers,
+  Plus,
+  Minus,
+  Scan,
+  ChevronLeft,
+  ChevronRight,
+  Highlighter,
+  FileText,
+  NotebookText,
+  Volume2,
+  Trash2,
+  ArrowUpRight,
+  X,
+  Check,
+  EyeOff,
+} from "lucide";
+pdf.GlobalWorkerOptions.workerSrc = worker;
+const $ = (s) => document.querySelector(s);
+const {
+  reader,
+  library,
+  vocab,
+  upload,
+  file,
+  filename,
+  prev,
+  next,
+  num,
+  count,
+  minus,
+  plus,
+  zoom,
+  fit,
+  lights,
+  desk,
+  sheet,
+  lang,
+  word,
+  speak,
+  remove,
+  levels,
+  meaning,
+  note,
+  context,
+  dict,
+  translate,
+  save,
+  tip,
+  closebox,
+  heading,
+  body,
+} = Object.fromEntries(
+  [...document.querySelectorAll("[id]")].map((el) => [el.id, el]),
+);
+const modal = $("dialog"),
+  panel = $("article");
+const icons = () =>
+  createIcons({
+    icons: {
+      BookOpen,
+      BookOpenText,
+      Library,
+      Layers,
+      Plus,
+      Minus,
+      Scan,
+      ChevronLeft,
+      ChevronRight,
+      Highlighter,
+      FileText,
+      NotebookText,
+      Volume2,
+      Trash2,
+      ArrowUpRight,
+      X,
+      Check,
+      EyeOff,
+    },
+  });
+for (const code of "es en fr de it pt nl ru ja zh ko ar pl tr sv da no fi cs el he hi vi th id uk ro ca hu fa bn ta ur sw la".split(
+  " ",
+))
+  lang.add(
+    new Option(
+      new Intl.DisplayNames("en", { type: "language" }).of(code),
+      code,
+    ),
+  );
+const colors = [
+  "#cedffd",
+  "#ffcfc6",
+  "#ffdfad",
+  "#ffeda0",
+  "#e6edac",
+  "#c6ebcf",
+  "#91dac1",
+  "#e7eae9",
+];
+const statuses = ["New", "1", "2", "3", "4", "5", "Known", "Ignored"];
+const style = document.createElement("style");
+document.head.append(style);
+colors.forEach((c, i) => {
+  style.textContent +=
+    "::highlight(level" + i + "){background-color:" + c + "}";
+  const b = document.createElement("button");
+  b.style.background = c;
+  b.title = statuses[i];
+  b.textContent = ["N", 1, 2, 3, 4, 5, "✓", ""][i];
+  if (i === 7) b.innerHTML = '<i data-lucide="eye-off"></i>';
+  b.onclick = () => choose(i);
+  levels.append(b);
+});
+icons();
+const sample = { name: "La costa.pdf", page: 1, language: "es" };
+let books = JSON.parse(localStorage.books || "null") || { sample };
+let terms =
+  JSON.parse(localStorage.terms || "null") ||
+  Object.fromEntries(
+    [
+      ["pueblo", "village, town", 3, "Masculine noun · el pueblo"],
+      ["amanecer", "dawn", 1],
+      ["lentamente", "slowly", 2],
+      ["dorada", "golden", 4],
+      ["mar", "sea", 5],
+      ["calles", "streets", 2],
+      ["cesta", "basket", 1],
+      ["puerto", "harbor", 3],
+      ["barca", "boat", 1],
+    ].map(([term, translation, status, notes = ""]) => [
+      "es:" + term,
+      { term, translation, status, notes },
+    ]),
+  );
+let doc,
+  id,
+  book,
+  level,
+  scale = 100,
+  content = "",
+  nodes = [],
+  revision = 0;
+const key = (t) => lang.value + ":" + t.toLocaleLowerCase(lang.value);
+function persist() {
+  localStorage.books = JSON.stringify(books);
+  localStorage.terms = JSON.stringify(terms);
+  localStorage.current = id;
+}
+function choose(i) {
+  level = i;
+  [...levels.children].forEach((b, j) => b.classList.toggle("chosen", i === j));
+  save.textContent = "Save term";
+}
+function edit(t, example = "") {
+  panel.hidden = !t;
+  if (!t) return;
+  const data = terms[key(t)];
+  word.textContent = t;
+  meaning.value = data?.translation || "";
+  note.value = data?.notes || "";
+  choose(data?.status ?? 0);
+  remove.hidden = !data;
+  dict.href = "https://en.wiktionary.org/wiki/" + encodeURIComponent(t);
+  translate.href =
+    "https://translate.google.com/?sl=" +
+    lang.value +
+    "&tl=" +
+    (lang.value === "en" ? "es" : "en") +
+    "&text=" +
+    encodeURIComponent(t) +
+    "&op=translate";
+  context.textContent = example || data?.example || "No sentence saved.";
+  const off = context.textContent.toLowerCase().indexOf(t.toLowerCase());
+  if (off >= 0) {
+    const s = context.textContent,
+      m = document.createElement("mark");
+    m.textContent = s.slice(off, off + t.length);
+    m.style.background = colors[level];
+    context.replaceChildren(s.slice(0, off), m, s.slice(off + t.length));
+  }
+  $("aside").scrollTop = 0;
+}
+function highlight() {
+  if (!CSS.highlights) return;
+  CSS.highlights.clear();
+  if (!lights.classList.contains("active")) return;
+  const groups = colors.map(() => new Highlight());
+  for (const [k, v] of Object.entries(terms)) {
+    if (!k.startsWith(lang.value + ":") || v.status === 7) continue;
+    const esc = v.term.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g, "\\$&");
+    const loose = ["zh", "ja", "th"].includes(lang.value);
+    const re = new RegExp(
+      loose ? esc : "(?<![\\p{L}\\p{N}])" + esc + "(?![\\p{L}\\p{N}])",
+      "giu",
+    );
+    for (const m of content.matchAll(re)) {
+      const start = m.index,
+        end = start + m[0].length;
+      const first = nodes.find((n) => n.end > start),
+        last = nodes.find((n) => n.end >= end);
+      if (!first || !last) continue;
+      const range = new Range();
+      range.setStart(first.node, start - first.start);
+      range.setEnd(last.node, end - last.start);
+      groups[v.status].add(range);
+    }
+  }
+  groups.forEach((g, i) => CSS.highlights.set("level" + i, g));
+}
+function sentence(offset) {
+  const block = content.lastIndexOf("\n", offset) + 1;
+  offset -= block;
+  return (
+    [
+      ...new Intl.Segmenter(lang.value, { granularity: "sentence" }).segment(
+        content.slice(block).split("\n")[0],
+      ),
+    ]
+      .find((s) => s.index + s.segment.length > offset)
+      ?.segment.trim() || ""
+  );
+}
+function select() {
+  const s = getSelection();
+  if (!s.rangeCount || s.isCollapsed) return;
+  const r = s.getRangeAt(0);
+  if (!sheet.contains(r.commonAncestorContainer)) return;
+  const t = s.toString().trim().replace(/\s+/g, " ");
+  if (!t || t.length > 350) return;
+  const n = nodes.find((n) => n.node === r.startContainer);
+  edit(t, sentence((n?.start || 0) + r.startOffset));
+}
+document.addEventListener("selectionchange", select);
+save.onclick = () => {
+  const term = word.textContent;
+  terms[key(term)] = {
+    term,
+    status: level,
+    notes: note.value,
+    translation: meaning.value,
+    example: context.textContent,
+  };
+  persist();
+  getSelection().removeAllRanges();
+  highlight();
+  edit(term);
+  save.textContent = "✓ Saved";
+};
+for (const field of [meaning, note])
+  field.oninput = () => (save.textContent = "Save term");
+remove.onclick = () => {
+  if (confirm("Delete this term?")) {
+    delete terms[key(word.textContent)];
+    persist();
+    highlight();
+    edit("");
+  }
+};
+speak.onclick = () => {
+  const u = new SpeechSynthesisUtterance(word.textContent);
+  u.lang = lang.value;
+  u.onerror = () => alert("No voice available for this language.");
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+};
+lights.onclick = () => {
+  lights.classList.toggle("active");
+  highlight();
+};
+lang.onchange = () => {
+  book.language = lang.value;
+  persist();
+  highlight();
+  edit("");
+};
+async function render(reset = true) {
+  const rev = ++revision;
+  num.value = book.page;
+  count.textContent = doc.numPages;
+  prev.disabled = book.page === 1;
+  next.disabled = book.page === doc.numPages;
+  zoom.textContent = scale + "%";
+  const page = await doc.getPage(book.page);
+  const width =
+    desk.clientWidth - parseFloat(getComputedStyle(desk).paddingLeft) * 2;
+  const factor =
+    (Math.min(width, scale === "fit" ? width : 720) *
+      (scale === "fit" ? 1 : scale / 100)) /
+    page.getViewport({ scale: 1 }).width;
+  if (scale === "fit") zoom.textContent = "Fit";
+  const viewport = page.getViewport({ scale: factor });
+  const canvas = document.createElement("canvas"),
+    layer = document.createElement("div");
+  const ratio = Math.min(
+    2,
+    devicePixelRatio + 0.5,
+    4500 / Math.max(viewport.width, viewport.height),
+  );
+  canvas.width = viewport.width * ratio;
+  canvas.height = viewport.height * ratio;
+  canvas.style.width = "100%";
+  layer.className = "textLayer";
+  layer.style.setProperty("--scale-factor", factor);
+  const text = new pdf.TextLayer({
+    textContentSource: page.streamTextContent(),
+    container: layer,
+    viewport,
+  });
+  await Promise.all([
+    page.render({
+      viewport,
+      canvasContext: canvas.getContext("2d"),
+      transform: [ratio, 0, 0, ratio, 0, 0],
+    }).promise,
+    text.render(),
+  ]);
+  if (rev !== revision) return;
+  sheet.style.width = viewport.width + "px";
+  sheet.replaceChildren(canvas, layer);
+  content = "";
+  nodes = [];
+  for (const span of text.textDivs) {
+    const node = span.firstChild;
+    if (!node?.length) continue;
+    if (
+      content &&
+      nodes.at(-1).node.parentElement.style.fontSize !== span.style.fontSize
+    )
+      content += "\n";
+    else if (
+      content &&
+      !/\s$/.test(content) &&
+      !/^\s/.test(node.data) &&
+      span.previousSibling?.nodeName === "BR"
+    )
+      content += " ";
+    const start = content.length;
+    content += node.data;
+    nodes.push({ node, start, end: content.length });
+  }
+  tip.textContent = content.trim()
+    ? "Select a word or phrase on the page to study it."
+    : "No selectable text on this page. A scanned PDF needs OCR.";
+  highlight();
+  if (reset) {
+    desk.scrollTo(0, 0);
+    edit("");
+    if (
+      id === "sample" &&
+      book.page === 1 &&
+      lang.value === "es" &&
+      terms["es:pueblo"]
+    )
+      edit(
+        "pueblo",
+        sentence(content.indexOf("pueblo", content.indexOf("amanecer"))),
+      );
+  }
+  persist();
+}
+async function openBook(k, blob) {
+  try {
+    const source = {
+      ...(k === "sample"
+        ? { url: "/Costa.pdf" }
+        : { data: await (blob || (await get(k))).arrayBuffer() }),
+      standardFontDataUrl: "/standard_fonts/",
+      cMapUrl: "/cmaps/",
+      cMapPacked: true,
+    };
+    const loaded = await pdf.getDocument(source).promise;
+    if (blob) {
+      await set(k, blob);
+      books[k] = { name: blob.name, page: 1, language: lang.value };
+    }
+    doc?.destroy();
+    doc = loaded;
+    book = books[k];
+    id = k;
+    filename.textContent = book.name;
+    lang.value = book.language;
+    scale = 100;
+    modal.close();
+    await render();
+  } catch (e) {
+    console.error(e);
+    alert("Cannot open this PDF. Try an unlocked PDF file.");
+  }
+}
+upload.onclick = () => file.click();
+file.onchange = () => {
+  if (file.files[0]) openBook(crypto.randomUUID(), file.files[0]);
+  file.value = "";
+};
+function go(n) {
+  book.page = Math.max(1, Math.min(doc.numPages, parseInt(n) || 1));
+  render();
+}
+prev.onclick = () => go(book.page - 1);
+next.onclick = () => go(book.page + 1);
+num.onchange = () => go(num.value);
+function resize(n) {
+  scale = n;
+  render(false);
+}
+minus.onclick = () => resize(Math.max(40, (+scale || 100) - 10));
+plus.onclick = () => resize(Math.min(300, (+scale || 100) + 10));
+fit.onclick = () => resize("fit");
+zoom.onclick = () => resize(100);
+let timer;
+window.onresize = () => {
+  clearTimeout(timer);
+  timer = setTimeout(() => doc && render(false), 150);
+};
+reader.onclick = () => desk.scrollTo(0, 0);
+closebox.onclick = () => modal.close();
+function show(title) {
+  heading.textContent = title;
+  body.replaceChildren();
+  modal.showModal();
+}
+function action(label, fn) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.onclick = fn;
+  body.append(b);
+  return b;
+}
+library.onclick = () => {
+  show("Library");
+  for (const [k, b] of Object.entries(books))
+    action(
+      b.name + " · " + b.language.toUpperCase() + " · Page " + b.page,
+      () => openBook(k),
+    );
+  action("+ Open PDF", () => {
+    modal.close();
+    file.click();
+  });
+};
+vocab.onclick = () => {
+  const items = Object.entries(terms)
+    .filter(([k]) => k.startsWith(lang.value + ":"))
+    .map(([, v]) => v);
+  show("Vocabulary · " + items.length);
+  const search = document.createElement("input");
+  search.placeholder = "Search " + lang.selectedOptions[0].text + " terms";
+  body.append(search);
+  const rows = items.map((v) =>
+    action(v.term + " — " + v.translation + " · " + statuses[v.status], () => {
+      modal.close();
+      edit(v.term);
+    }),
+  );
+  search.oninput = () =>
+    rows.forEach(
+      (b) =>
+        (b.hidden = !b.textContent
+          .toLowerCase()
+          .includes(search.value.toLowerCase())),
+    );
+  action("Export vocabulary (JSON)", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(terms, null, 2)]));
+    a.download = "folio.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+};
+openBook(localStorage.current || "sample");
