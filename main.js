@@ -193,6 +193,11 @@ automatic.onchange = () => {
 let selectionParts = [];
 function edit(t, example = "", parts = []) {
   selectionParts = parts;
+  for (const point of sheet.querySelectorAll(".point"))
+    point.classList.toggle(
+      "picked",
+      parts.some((p) => p.pin === point.item.pin),
+    );
   for (const b of hits)
     b.mark.classList.toggle(
       "picked",
@@ -228,19 +233,130 @@ function edit(t, example = "", parts = []) {
   $("aside").scrollTop = 0;
 }
 let hits = [];
-sheet.addEventListener("click", (event) => {
-  if (event.detail > 1 || !getSelection().isCollapsed) return;
+const preview = document.createElement("div");
+preview.id = "gloss";
+preview.hidden = true;
+preview.setAttribute("role", "tooltip");
+document.body.append(preview);
+function hidePreview() {
+  preview.hidden = true;
+}
+function hitAt(event) {
+  const point = event.target.closest(".point");
+  if (point) return point.item;
   const page = sheet.getBoundingClientRect();
   const x = event.clientX - page.left,
     y = event.clientY - page.top;
-  const hit = hits.find(
+  return hits.find(
     (b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom,
-  );
-  if (!hit) return;
+  )?.item;
+}
+sheet.addEventListener("pointermove", (event) => {
+  if (event.buttons || event.pointerType === "touch") return hidePreview();
+  const item = hitAt(event);
+  if (!item) return hidePreview();
+  const data = terms[key(item.term)];
+  if (!item.pin && !data?.translation && !data?.notes) return hidePreview();
+  const lines = [item.term, data?.translation, data?.notes].filter(Boolean);
+  const label = lines.join("\n");
+  if (preview.hidden || preview.textContent !== label) {
+    preview.textContent = label;
+    preview.hidden = false;
+  }
+  const x = Math.min(event.clientX + 12, innerWidth - preview.offsetWidth - 10);
+  const y =
+    event.clientY + 20 + preview.offsetHeight < innerHeight
+      ? event.clientY + 20
+      : event.clientY - preview.offsetHeight - 10;
+  preview.style.left = Math.max(8, x) + "px";
+  preview.style.top = Math.max(8, y) + "px";
+});
+sheet.addEventListener("pointerleave", hidePreview);
+sheet.addEventListener("pointerdown", hidePreview);
+desk.addEventListener("scroll", hidePreview);
+function drawPoints() {
+  sheet.querySelectorAll(".point").forEach((el) => el.remove());
+  for (const pin of book.points || []) {
+    if (pin.page !== book.page || pin.language !== lang.value) continue;
+    const el = document.createElement("button");
+    el.className = "point";
+    el.item = { term: pin.term, pin };
+    el.setAttribute("aria-label", pin.term);
+    el.style.left = pin.x * 100 + "%";
+    el.style.top = pin.y * 100 + "%";
+    el.style.background = colors[terms[key(pin.term)]?.status ?? 0];
+    sheet.append(el);
+  }
+}
+sheet.addEventListener("contextmenu", (event) => {
+  if (!book || !(event.ctrlKey || event.metaKey)) return;
+  event.preventDefault();
+  hidePreview();
+  const old = event.target.closest(".point")?.item.pin;
+  const box = sheet.getBoundingClientRect();
+  const pin = old || {
+    x: (event.clientX - box.left) / box.width,
+    y: (event.clientY - box.top) / box.height,
+    page: book.page,
+  };
+  show(old ? "Edit point" : "Label a drawing");
+  const form = document.createElement("form");
+  const input = document.createElement("input");
+  input.placeholder = "Word or phrase";
+  input.setAttribute("aria-label", "Point label");
+  input.value = old?.term || "";
+  input.required = true;
+  input.maxLength = 150;
+  const language = lang.cloneNode(true);
+  language.id = "pointLanguage";
+  language.value = old?.language || "de";
+  const hint = document.createElement("p");
+  hint.textContent =
+    "Points appear in their selected language. Saving switches the reader to that language.";
+  const submit = document.createElement("button");
+  submit.className = "primary";
+  submit.textContent = old ? "Update point" : "Add point";
+  form.append(input, language, hint, submit);
+  body.append(form);
+  if (old)
+    action("Remove point", async () => {
+      book.points = book.points.filter((p) => p !== old);
+      await persist();
+      modal.close();
+      highlight();
+      edit("");
+    });
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const term = input.value.trim().replace(/\s+/g, " ");
+    if (!term) return;
+    pin.term = term;
+    pin.language = language.value;
+    if (!old) (book.points ??= []).push(pin);
+    book.language = lang.value = pin.language;
+    requestPersistence();
+    modal.close();
+    highlight();
+    edit(term, "", [{ term, pin }]);
+    await persist();
+  };
+  input.focus();
+  input.select();
+});
+sheet.addEventListener("click", (event) => {
+  if (
+    event.detail > 1 ||
+    (!event.target.closest(".point") && !getSelection().isCollapsed)
+  )
+    return;
+  const item = hitAt(event);
+  if (!item) return;
   const parts =
-    event.ctrlKey || event.metaKey ? [...selectionParts, hit.item] : [hit.item];
+    event.ctrlKey || event.metaKey ? [...selectionParts, item] : [item];
   const phrase = parts.map((part) => part.term).join(" ");
-  const examples = new Set(parts.map((part) => sentence(part.start)));
+  const examples = new Set(
+    parts.filter((part) => !part.pin).map((part) => sentence(part.start)),
+  );
   edit(phrase, [...examples].join(" … "), parts);
 });
 function highlight() {
@@ -283,6 +399,8 @@ function highlight() {
     }
   }
   sheet.append(ink);
+  hidePreview();
+  drawPoints();
 }
 function sentence(offset) {
   const block = content.lastIndexOf("\n", offset) + 1;
@@ -327,7 +445,7 @@ save.onclick = async () => {
   if (!(await persist()) || word.textContent !== term) return;
   getSelection().removeAllRanges();
   highlight();
-  edit(term);
+  edit(term, context.textContent, selectionParts);
   save.textContent = "✓ Saved";
 };
 for (const field of [meaning, note])
@@ -429,6 +547,7 @@ async function render(reset = true) {
   tip.textContent = content.trim()
     ? "Click a word. Ctrl-click or ⌘-click to add words, or drag to select a phrase. Blue means new."
     : "No selectable text on this page. A scanned PDF needs OCR.";
+  tip.textContent += " Ctrl-right-click to add or edit a drawing point.";
   highlight();
   if (reset) {
     desk.scrollTo(0, 0);

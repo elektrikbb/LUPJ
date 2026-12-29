@@ -21,12 +21,15 @@ jobs:
       - run: npm run build
       - name: Update gh-pages without rewriting history
         run: |
+          verifier="$PWD/verify-build.mjs"
           git fetch origin gh-pages
           git worktree add --detach ../production FETCH_HEAD
-          rsync -a --delete --exclude=.git dist/ ../production/
+          rsync -a --checksum --delete --exclude=.git dist/ ../production/
           cd ../production
           touch .nojekyll
+          touch index.html
           git add -A
+          node "$verifier"
           git diff --cached --quiet && exit 0
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Build $GITHUB_SHA"
           git push origin HEAD:gh-pages

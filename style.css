@@ -431,3 +431,51 @@ aside .bar {
 .textLayer span {
   cursor: pointer;
 }
+#gloss {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  padding: 11px 15px;
+  max-width: min(330px, 92vw);
+  max-height: 50vh;
+  overflow: hidden;
+  background: #153b33;
+  color: white;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  border-radius: 9px;
+  box-shadow: 0 4px 20px #1234;
+}
+#gloss::first-line {
+  font-weight: bold;
+  color: #b9edce;
+}
+.point {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  border: 2px solid white;
+  box-shadow:
+    0 0 0 1px #183d39,
+    0 2px 5px #0005;
+  border-radius: 50%;
+}
+.point::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #163f3a;
+}
+.point:hover,
+.point.picked {
+  outline: 3px solid #2167bb;
+  outline-offset: 2px;
+}
+#pointLanguage {
+  margin: 12px 0 0;
+}

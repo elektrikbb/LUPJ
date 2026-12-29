@@ -13,3 +13,5 @@ Saved terms are painted above the scanned image using browser text range coordin
 Click any blue word to open its entry. New words appear in blue without being added to your saved vocabulary. Ctrl-click (⌘-click on Mac) to append words in click order, separated by spaces. A plain click starts over. Drag to study phrases. The dict.cc shortcut beside the language menu follows the selected term in every language.
 
 After changes, push the tested source to elektrikbb/LUPJ main and republish the private Folio Site. The gh-pages branch contains the static build and is separate from the private Site.
+
+Hover over a saved word for its translation and notes. Ctrl-right-click anywhere on a PDF, including image-only pages, to place a vocabulary point. Enter a word and choose its language (German by default). Adding the point switches the document to that language. Points belong to a document, page and language. Click a point to study it or Ctrl-right-click it to rename or remove it without deleting vocabulary. The reader stores point locations in IndexedDB. Vocabulary JSON exports do not include locations.
