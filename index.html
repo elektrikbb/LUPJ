@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
-<script type="module" crossorigin src="./assets/index-BAZELfFU.js"></script>
-<link rel="stylesheet" crossorigin href="./assets/index-DNe_OK4r.css">
+<script type="module" crossorigin src="./assets/index-zya_roiR.js"></script>
+<link rel="stylesheet" crossorigin href="./assets/index-Be-Kr-JI.css">
 
   <meta charset="utf-8" /><meta
     name="viewport"
@@ -59,7 +59,8 @@
     </section>
     <aside>
       <div class="bar">
-        <b>Term details</b
+        <b id="emptyTerm">Term details</b
+        ><button id="save" class="primary" hidden></button
         ><a
           id="dictcc"
           href="https://www.dict.cc/"
@@ -78,25 +79,15 @@
           </button>
         </div>
         <div id="joinControls" hidden></div>
-        <div id="lookup" hidden>
-          <div class="row">
-            <label
-              ><input type="checkbox" checked id="automatic" /> Auto
-              lookup</label
-            >
-            <b>dict.cc · DE–EN</b>
-          </div>
-          <div aria-live="polite" id="definition"></div>
-        </div>
-        <label>Learning status</label>
-        <div id="levels"></div>
+
+        <div id="levels" role="group" aria-label="Learning status"></div>
         <div class="row" id="legend">
           <span>New</span><span>Learning</span><span>Known</span>
         </div>
-        <label for="meaning">Translation</label
-        ><textarea
+        <textarea
+          aria-label="Translation"
           id="meaning"
-          rows="2"
+          rows="1"
           placeholder="Add a translation…"
         ></textarea>
         <div class="row">
@@ -106,26 +97,47 @@
             >Google Translate <i data-lucide="arrow-up-right"></i
           ></a>
         </div>
+        <div id="lookup" hidden>
+          <div class="row">
+            <label
+              ><input type="checkbox" checked id="automatic" /> Auto
+              lookup</label
+            >
+            <button
+              id="expandLookup"
+              aria-expanded="false"
+              aria-controls="definition"
+            >
+              Expand dict.cc
+            </button>
+          </div>
+          <div aria-live="polite" id="definition"></div>
+        </div>
         <details id="wordTypes" hidden>
           <summary>Word type · Wortart<span></span></summary>
         </details>
-        <label for="rootWord">Root / base form</label>
-        <input
-          id="rootWord"
-          list="roots"
-          autocomplete="off"
-          placeholder="Type or choose a root"
-        /><datalist id="roots"></datalist>
+        <div class="shortField">
+          <label for="rootWord">Root</label>
+          <input
+            id="rootWord"
+            list="roots"
+            autocomplete="off"
+            placeholder="Type or choose a base form"
+          /><datalist id="roots"></datalist>
+        </div>
         <div id="family"></div>
-        <label for="note">Notes</label
-        ><textarea
-          id="note"
-          rows="2"
-          placeholder="Add a note or example…"
-        ></textarea>
-        <label>In context</label>
-        <blockquote id="context"></blockquote>
-        <button id="save" class="primary"></button>
+        <div class="shortField">
+          <label for="note">Notes</label
+          ><textarea
+            id="note"
+            rows="1"
+            placeholder="Add a note or example…"
+          ></textarea>
+        </div>
+        <details id="examples">
+          <summary>In context</summary>
+          <blockquote id="context"></blockquote>
+        </details>
       </article>
       <p id="tip">Select a word or phrase on the page to study it.</p>
     </aside>
