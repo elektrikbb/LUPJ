@@ -383,6 +383,12 @@ listMarks.onclick = () => {
   }
 };
 
+const expandLookup = $("#expandLookup");
+expandLookup.onclick = () => {
+  const expanded = $("#lookup").classList.toggle("expanded");
+  expandLookup.setAttribute("aria-expanded", String(expanded));
+  expandLookup.textContent = expanded ? "Compact dict.cc" : "Expand dict.cc";
+};
 const typePanel = $("#wordTypes");
 const types = wordTypes(typePanel, () => (save.textContent = "Save term"));
 const controls = $("#joinControls");
@@ -478,7 +484,8 @@ function edit(t, example = "", parts = [], separators) {
       parts.some((part) => part.start === b.item.start),
     );
   german(t, lang.value);
-  panel.hidden = !t;
+  panel.hidden = save.hidden = !t;
+  $("#emptyTerm").hidden = tip.hidden = Boolean(t);
   if (!t) return;
   const data = terms[key(t)];
   typePanel.hidden = lang.value !== "de";

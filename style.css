@@ -179,10 +179,10 @@ aside .bar {
   font-size: 16px;
 }
 article {
-  padding: 24px 26px 12px;
+  padding: 8px 15px 12px;
 }
 h1 {
-  font: bold 34px Georgia;
+  font: bold 24px Georgia;
   margin: 0;
   overflow-wrap: anywhere;
   min-width: 0;
@@ -205,7 +205,7 @@ label {
 }
 #levels button {
   flex: 1;
-  padding: 9px 0;
+  padding: 5px 0;
   color: #293533;
   font-weight: bold;
 }
@@ -217,13 +217,17 @@ label {
   font-size: 12px;
   color: #687571;
   justify-content: space-between;
-  margin-top: 9px;
+  margin-top: 5px;
 }
 textarea {
   width: 100%;
   resize: vertical;
-  line-height: 1.5;
-  padding: 11px;
+  line-height: 1.3;
+  padding: 7px 9px;
+  display: block;
+  field-sizing: content;
+  min-height: 34px;
+  max-height: 100px;
 }
 a {
   font-size: 13px;
@@ -247,8 +251,9 @@ blockquote {
   overflow-wrap: anywhere;
 }
 #save {
-  margin-top: 22px;
-  width: 100%;
+  padding: 8px 12px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 #tip {
   text-align: center;
@@ -338,7 +343,7 @@ h2 {
     display: none;
   }
   article {
-    padding: 12px 20px;
+    padding: 6px 14px;
   }
   h1 {
     font-size: 25px;
@@ -370,9 +375,9 @@ h2 {
 }
 #lookup {
   background: #f3f7f5;
-  padding: 12px 14px;
-  border-radius: 10px;
-  margin-top: 14px;
+  padding: 4px;
+  border-radius: 8px;
+  margin-top: 8px;
   line-height: 1.45;
   font-size: 13px;
 }
@@ -388,19 +393,17 @@ h2 {
   accent-color: var(--green);
 }
 #definition:not(:empty) {
-  margin-top: 10px;
+  margin-top: 3px;
 }
 #definition iframe {
   display: block;
   background: white;
   width: 100%;
-  height: clamp(300px, 44dvh, 520px);
+  height: clamp(158px, calc(100dvh - 570px), 330px);
   border: 1px solid var(--line);
   border-radius: 6px;
 }
-#lookup {
-  padding: 9px 6px;
-}
+
 #lookup .row {
   padding: 0 6px;
 }
@@ -414,6 +417,7 @@ h2 {
   white-space: nowrap;
 }
 aside .bar {
+  min-height: 48px;
   padding: 0 14px;
   gap: 8px;
   position: sticky;
@@ -623,4 +627,94 @@ footer {
   background: white;
   padding: 12px 0;
   z-index: 1;
+}
+aside #speak,
+aside #remove {
+  padding: 6px;
+}
+#levels {
+  margin: 9px 2px 0;
+}
+#meaning {
+  margin-top: 6px;
+}
+article a {
+  margin-top: 5px;
+  font-size: 12px;
+}
+#lookup.expanded iframe {
+  height: clamp(300px, 60dvh, 620px);
+}
+#expandLookup {
+  background: transparent;
+  color: var(--green);
+  font-size: 12px;
+  padding: 5px;
+}
+#lookup:not(:has(iframe)) #expandLookup {
+  visibility: hidden;
+}
+#wordTypes,
+#examples {
+  margin: 7px 0 0;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#examples summary {
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--green);
+}
+#examples blockquote {
+  margin-top: 8px;
+  padding: 7px 9px;
+  font-size: 15px;
+}
+#wordTypes:not([open]) summary span {
+  display: inline;
+  margin-left: 6px;
+  font-size: 12px;
+}
+#wordTypes[open] summary {
+  top: -8px;
+  padding: 8px 0;
+}
+.shortField {
+  display: grid;
+  grid-template-columns: 45px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+}
+.shortField label {
+  margin: 0;
+}
+#rootWord {
+  padding: 7px 9px;
+}
+#family:empty {
+  display: none;
+}
+#family button {
+  padding: 5px 8px;
+}
+@media (max-width: 800px) {
+  aside {
+    height: 42%;
+  }
+  aside .bar {
+    min-height: 43px;
+    padding: 0 10px;
+  }
+  #levels button {
+    padding: 6px 0;
+  }
+  #lookup iframe {
+    height: 200px;
+  }
+  #lookup.expanded iframe {
+    height: 340px;
+  }
 }
