@@ -1,3 +1,4 @@
+import { setupFind } from "./find.mjs";
 import { wordTypes } from "./word-types.mjs";
 import { pageWords } from "./words.mjs";
 import { german } from "./dictionary.js";
@@ -65,6 +66,7 @@ const {
 );
 const modal = $("dialog"),
   panel = $("article");
+const finder = setupFind({ navigate: go, desk, sheet, modal });
 const icons = () =>
   createIcons({
     icons: {
@@ -908,6 +910,7 @@ async function render(reset = true) {
         sentence(content.indexOf("pueblo", content.indexOf("amanecer"))),
       );
   }
+  finder.rendered(book.page, nodes);
   persist();
 }
 async function openBook(k, blob) {
@@ -928,6 +931,7 @@ async function openBook(k, blob) {
     }
     doc?.destroy();
     doc = loaded;
+    finder.load(doc);
     book = books[k];
     id = k;
     filename.textContent = book.name;

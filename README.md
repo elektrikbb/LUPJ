@@ -31,3 +31,7 @@ Click the first fragment, then Ctrl-click (⌘-click on Mac) the following fragm
 Click a linked fragment and choose **Separate on this page** to remove the link without deleting vocabulary. Discontinuous selections still use normal Ctrl-click concatenation. The book inventory includes joined entries alongside the distinct forms extracted from the PDF. Run `node join-check.mjs` against the dev server to test split-word behavior.
 
 In German mode, expand Word type · Wortart and check any applicable word classes and optional subtypes, then save the term. Classifications are manual and independent of roots and notes. They appear on hover, in vocabulary search and in JSON exports.
+
+## Find in PDF
+
+Click the magnifying glass or press Ctrl+F (⌘F on Mac). Type a word or phrase to search across pages, ignoring capitalization. Enable Whole words to exclude partial matches. Enter and Shift+Enter move forward and back while the input is focused. Escape closes search. Highlights leave the vocabulary controls clickable. Search uses the PDF text layer, including existing OCR. It cannot read text from image-only scans.
