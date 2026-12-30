@@ -21,9 +21,16 @@ try {
     await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
   }
   await pick();
-  await p.click("#wordTypes summary");
+  await p.click("#wordTypes > summary");
+  const groups = p.locator("#wordTypes details");
+  assert.equal(await groups.count(), 8);
+  assert.equal(await p.locator("#wordTypes details[open]").count(), 0);
+  for (const i of [0, 1]) await groups.nth(i).locator("summary").click();
   for (const v of ["Nomen", "Neutrum (das)"])
     await p.check('#wordTypes input[value="' + v + '"]');
+  await groups.first().locator("summary").click();
+  assert.equal(await groups.first().locator("small").innerText(), "1");
+  assert.ok(await groups.nth(1).locator("fieldset").isVisible());
   await p.click("#save");
   await p.waitForSelector('#save:has-text("Saved")');
   await p.reload();

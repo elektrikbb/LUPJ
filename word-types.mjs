@@ -96,11 +96,16 @@ const groups = {
 export function wordTypes(container, changed) {
   const summary = container.querySelector("span");
   const inputs = [];
+  const sections = [];
   for (const [name, values] of Object.entries(groups)) {
+    const section = document.createElement("details");
+    const heading = document.createElement("summary");
+    const count = document.createElement("small");
+    heading.append(name, count);
     const group = document.createElement("fieldset");
-    const legend = document.createElement("legend");
-    legend.textContent = name;
-    group.append(legend);
+    group.setAttribute("aria-label", name);
+    section.append(heading, group);
+    sections.push({ group, count });
     for (const value of values) {
       const label = document.createElement("label");
       const input = document.createElement("input");
@@ -110,11 +115,17 @@ export function wordTypes(container, changed) {
       inputs.push(input);
       group.append(label);
     }
-    container.append(group);
+    container.append(section);
   }
   const get = () => inputs.filter((i) => i.checked).map((i) => i.value);
-  const update = () =>
-    (summary.textContent = get().join(" · ") || "Choose one or more");
+  const update = () => {
+    summary.textContent = get().join(" · ") || "Choose one or more";
+    for (const { group, count } of sections) {
+      const selected = group.querySelectorAll("input:checked").length;
+      count.textContent = selected || "";
+      count.hidden = !selected;
+    }
+  };
   container.addEventListener("change", () => {
     update();
     changed();
