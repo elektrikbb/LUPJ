@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
-<script type="module" crossorigin src="./assets/index-TL5qP4BZ.js"></script>
-<link rel="stylesheet" crossorigin href="./assets/index-B5vuyK3Y.css">
+<script type="module" crossorigin src="./assets/index-By4E7nkr.js"></script>
+<link rel="stylesheet" crossorigin href="./assets/index-DOPCXRxs.css">
 
   <meta charset="utf-8" /><meta
     name="viewport"
@@ -40,8 +40,53 @@
             <i data-lucide="scan"></i>
           </button>
         </div>
+        <button
+          id="findToggle"
+          title="Find in PDF (Ctrl+F)"
+          aria-label="Find in PDF"
+          aria-controls="findBar"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 6 6" />
+          </svg>
+        </button>
         <button title="Toggle vocabulary highlights" class="active" id="lights">
           <i data-lucide="highlighter"></i>
+        </button>
+      </div>
+      <div id="findBar" role="search" hidden>
+        <input
+          type="search"
+          id="query"
+          placeholder="Find a word or phrase…"
+          aria-label="Find in this PDF"
+        />
+        <label><input type="checkbox" id="whole" /> Whole words</label>
+        <span id="findStatus" role="status"></span>
+        <button
+          id="findPrev"
+          disabled
+          title="Previous match (Shift+Enter)"
+          aria-label="Previous match"
+        >
+          ↑
+        </button>
+        <button
+          id="findNext"
+          disabled
+          title="Next match (Enter)"
+          aria-label="Next match"
+        >
+          ↓
+        </button>
+        <button
+          id="findClose"
+          title="Close search (Esc)"
+          aria-label="Close search"
+        >
+          ×
         </button>
       </div>
       <div id="desk"><div id="sheet"></div></div>
