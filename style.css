@@ -560,3 +560,67 @@ footer {
   margin-top: 10px;
   font-size: 12px;
 }
+#wordTypes {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px;
+  font-size: 13px;
+}
+#wordTypes summary {
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--green);
+}
+#wordTypes summary span {
+  display: block;
+  margin-top: 6px;
+  line-height: 1.4;
+  color: #526761;
+  font-weight: 400;
+}
+#wordTypes fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  margin: 14px 0 0;
+  min-width: 0;
+}
+#wordTypes legend {
+  padding: 0;
+  margin-bottom: 7px;
+  font-weight: bold;
+}
+#wordTypes label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  background: #f2f5f4;
+  border-radius: 6px;
+  padding: 7px;
+  margin: 0;
+  font-weight: 400;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#wordTypes label:has(:checked) {
+  background: #d6eee4;
+  color: #104c40;
+}
+#wordTypes input {
+  margin: 0;
+  accent-color: var(--green);
+}
+#wordTypes[open] {
+  max-height: min(420px, 52vh);
+  overflow: auto;
+}
+#wordTypes[open] summary {
+  position: sticky;
+  top: -12px;
+  background: white;
+  padding: 12px 0;
+  z-index: 1;
+}

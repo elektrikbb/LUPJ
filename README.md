@@ -12,7 +12,7 @@ Saved terms are painted above the scanned image using browser text range coordin
 
 Click any blue word to open its entry. New words appear in blue without being added to your saved vocabulary. Ctrl-click (⌘-click on Mac) to append words in click order, separated by spaces. A plain click starts over. Drag to study phrases. The dict.cc shortcut beside the language menu follows the selected term in every language.
 
-After changes, push the tested source to elektrikbb/LUPJ main and republish the private Folio Site. The gh-pages branch contains the static build and is separate from the private Site.
+Push tested changes to elektrikbb/LUPJ main for automatic GitHub Pages deployment. Leave the private Folio site unchanged.
 
 Hover over a saved word for its translation and notes. Ctrl-right-click anywhere on a PDF, including image-only pages, to place a vocabulary point. Enter a word and choose its language (German by default). Adding the point switches the document to that language. Points belong to a document, page and language. Click a point to study it or Ctrl-right-click it to rename or remove it without deleting vocabulary. The reader stores point locations in IndexedDB. Vocabulary JSON exports do not include locations.
 
@@ -29,3 +29,5 @@ Use the bookmark icon below the PDF to toggle a bookmark. Open Bookmarks to name
 Click the first fragment, then Ctrl-click (⌘-click on Mac) the following fragments in PDF reading order on the same page. In **Join fragments**, choose Space, Hyphen or No space for each boundary. The dictionary uses the new spelling immediately. **Save term** stores the combined vocabulary entry and links the selected positions in this book, page and language. Both pieces retain their printed positions and share the entry's hover text and learning color. A single word elsewhere with the full combined spelling uses the same vocabulary entry. The individual fragments elsewhere retain their own entries.
 
 Click a linked fragment and choose **Separate on this page** to remove the link without deleting vocabulary. Discontinuous selections still use normal Ctrl-click concatenation. The book inventory includes joined entries alongside the distinct forms extracted from the PDF. Run `node join-check.mjs` against the dev server to test split-word behavior.
+
+In German mode, expand Word type · Wortart and check any applicable word classes and optional subtypes, then save the term. Classifications are manual and independent of roots and notes. They appear on hover, in vocabulary search and in JSON exports.

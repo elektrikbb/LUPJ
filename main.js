@@ -1,3 +1,4 @@
+import { wordTypes } from "./word-types.mjs";
 import { pageWords } from "./words.mjs";
 import { german } from "./dictionary.js";
 import * as pdf from "pdfjs-dist";
@@ -382,6 +383,8 @@ listMarks.onclick = () => {
   }
 };
 
+const typePanel = $("#wordTypes");
+const types = wordTypes(typePanel, () => (save.textContent = "Save term"));
 const controls = $("#joinControls");
 let draftJoin;
 function configureJoin(parts, separators) {
@@ -435,10 +438,12 @@ function configureJoin(parts, separators) {
         "",
       );
       const previous = word.textContent;
+      const previousTypes = types.get();
       const fields = [meaning.value, note.value, rootField.value, level];
       edit(t, context.textContent, parts, next);
       if (!terms[key(previous)] && !terms[key(t)]) {
         [meaning.value, note.value, rootField.value] = fields;
+        types.set(previousTypes);
         choose(fields[3]);
       }
     };
@@ -476,6 +481,8 @@ function edit(t, example = "", parts = [], separators) {
   panel.hidden = !t;
   if (!t) return;
   const data = terms[key(t)];
+  typePanel.hidden = lang.value !== "de";
+  types.set(data?.types);
   word.textContent = t;
   meaning.value = data?.translation || "";
   rootField.value = data?.root || "";
@@ -529,7 +536,12 @@ sheet.addEventListener("pointermove", (event) => {
   const data = terms[key(item.term)];
   const root = data?.root;
   const forms = relatives.get(key(root || item.term)) || [];
-  const lines = [item.term, data?.translation, data?.notes].filter(Boolean);
+  const lines = [
+    item.term,
+    data?.types?.join(" · "),
+    data?.translation,
+    data?.notes,
+  ].filter(Boolean);
   if (root)
     lines.push(
       "Root · " +
@@ -752,6 +764,7 @@ save.onclick = async () => {
     book.joins = [...(book.joins || []).filter((j) => !overlaps(j)), link];
   }
   terms[key(term)] = {
+    types: types.get(),
     localJoin: terms[key(term)]?.localJoin ?? Boolean(link),
     root,
     term,
@@ -994,7 +1007,8 @@ vocab.onclick = () => {
         v.translation +
         " · " +
         statuses[v.status] +
-        (v.root ? " · Root " + v.root : ""),
+        (v.root ? " · Root " + v.root : "") +
+        (v.types?.length ? " · " + v.types.join(", ") : ""),
       () => {
         modal.close();
         edit(v.term);
