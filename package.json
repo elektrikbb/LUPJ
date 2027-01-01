@@ -6,15 +6,19 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "prebuild": "sh fetch-voice.sh",
+    "predev": "sh fetch-voice.sh"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "espeak-phonemizer": "^0.2.0",
     "idb-keyval": "^6.3.0",
     "lucide": "^1.96.0",
+    "onnxruntime-web": "^1.20.1",
     "pdfjs-dist": "^4.10.38",
     "vite": "^6.4.6"
   },

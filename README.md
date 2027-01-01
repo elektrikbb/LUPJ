@@ -41,3 +41,9 @@ Ctrl+Shift+right-click a spot on a PDF to save a red bookmark at that position. 
 Expand Define root or Edit root below the Root field to edit the shared vocabulary entry. Its translation, status, word types, notes, example and optional further root are independent of the current word. Save term and root saves both. Linking a root without editing its fields leaves its entry unchanged.
 
 Click a word and select Ignore on this page to hide its highlights, hover preview and automatic lookup for this page, book and reading language. Click the unhighlighted word to restore it. This does not change the saved word, its familiarity or the document word counts.
+
+### German speech
+
+The word and root speakers use [Piper Thorsten medium](https://huggingface.co/rhasspy/piper-voices/tree/main/de/de_DE/thorsten/medium) (CC0 training data), [espeak-phonemizer](https://www.npmjs.com/package/espeak-phonemizer) and ONNX Runtime Web. The first German playback loads the engine and stores the 63 MB model in IndexedDB when available. Speech runs in a worker on your device. Dictionary lookups are separate. Long passages over 300 characters and other languages use device speech.
+
+The npm build and dev scripts use curl and sha256sum to provision the pinned model. Run APP_URL=http://localhost:4173 node voice-check.mjs against npm run preview with Chromium installed.

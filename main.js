@@ -1,3 +1,4 @@
+import { playVoice, stopVoice } from "./speech.js";
 import { setupFind } from "./find.mjs";
 import { wordTypes } from "./word-types.mjs";
 import { pageWords } from "./words.mjs";
@@ -701,6 +702,7 @@ $("#restorePage").onclick = () => {
   changePageIgnore(term, false, parts, example);
 };
 function edit(t, example = "", parts = [], separators) {
+  stopVoice();
   const pageWord =
     t &&
     (parts.length || example) &&
@@ -1115,11 +1117,7 @@ remove.onclick = () => {
 };
 speak.onclick = () => pronounce(word.textContent);
 function pronounce(text) {
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang.value === "de" ? "de-DE" : lang.value;
-  u.onerror = () => alert("No voice available for this language.");
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
+  playVoice(text, lang.value);
 }
 lights.onclick = () => {
   lights.classList.toggle("active");

@@ -2,3 +2,4 @@ node_modules
 dist
 public/cmaps
 public/standard_fonts
+public/thorsten-*.onnx
