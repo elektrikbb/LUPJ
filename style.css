@@ -1006,3 +1006,52 @@ article a {
 #pageIgnored p {
   margin: 0 0 12px;
 }
+#providers {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: #e3ebe7;
+  border-radius: 7px;
+}
+#providers button {
+  font-size: 12px;
+  padding: 5px 7px;
+  background: none;
+  white-space: nowrap;
+}
+#providers [aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+  border-radius: 5px;
+}
+#lookup .row {
+  gap: 4px;
+  padding: 0 3px;
+}
+#lookup label {
+  font-size: 12px;
+  white-space: nowrap;
+}
+#expandLookup {
+  font-size: 17px;
+  line-height: 1;
+  padding: 4px;
+}
+#definition:not(:has(iframe)):not(:empty) {
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+}
+#definition b {
+  color: var(--green);
+  font-size: 12px;
+}
+#definition p {
+  margin: 5px 0 8px;
+  font-size: 16px;
+}
+#definition button {
+  padding: 6px 9px;
+  color: var(--green);
+  border: 1px solid var(--line);
+  font-size: 12px;
+}

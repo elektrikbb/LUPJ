@@ -167,6 +167,7 @@ async function persist() {
       terms,
       current: id,
       automatic: automatic.checked,
+      lookupProvider: provider,
     });
     return true;
   } catch (error) {
@@ -189,9 +190,24 @@ function choose(i) {
 }
 const automatic = $("#automatic");
 automatic.checked = state?.automatic ?? true;
+let provider = state?.lookupProvider === "google" ? "google" : "dictcc";
+const providers = $("#providers");
+function updateProvider() {
+  for (const b of providers.children)
+    b.setAttribute("aria-pressed", b.dataset.provider === provider);
+}
+updateProvider();
+providers.onclick = (e) => {
+  const next = e.target.dataset.provider;
+  if (!next || next === provider) return;
+  provider = next;
+  updateProvider();
+  persist();
+  german(word.textContent, lang.value, provider);
+};
 automatic.onchange = () => {
   persist();
-  german(word.textContent, lang.value);
+  german(word.textContent, lang.value, provider);
 };
 const rootField = $("#rootWord"),
   family = $("#family"),
@@ -565,7 +581,8 @@ const expandLookup = $("#expandLookup");
 expandLookup.onclick = () => {
   const expanded = $("#lookup").classList.toggle("expanded");
   expandLookup.setAttribute("aria-expanded", String(expanded));
-  expandLookup.textContent = expanded ? "Compact dict.cc" : "Expand dict.cc";
+  expandLookup.title = expanded ? "Compact dict.cc" : "Expand dict.cc";
+  expandLookup.textContent = expanded ? "−" : "⤢";
 };
 const typePanel = $("#wordTypes");
 const types = wordTypes(typePanel, () => (save.textContent = "Save term"));
@@ -712,7 +729,7 @@ function edit(t, example = "", parts = [], separators) {
       "picked",
       parts.some((part) => part.start === b.item.start),
     );
-  german(t, lang.value);
+  german(t, lang.value, provider);
   panel.hidden = save.hidden = !t;
   $("#emptyTerm").hidden = tip.hidden = Boolean(t);
   if (suppressed) tip.hidden = true;
