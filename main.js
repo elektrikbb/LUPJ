@@ -1,7 +1,7 @@
 import { playVoice, stopVoice } from "./speech.js";
 import { setupFind } from "./find.mjs";
 import { wordTypes } from "./word-types.mjs";
-import { pageWords, readingRuns } from "./words.mjs";
+import { cleanTerm, pageWords, readingRuns } from "./words.mjs";
 import { german } from "./dictionary.js";
 import * as pdf from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -152,6 +152,22 @@ let terms =
       { term, translation, status, notes },
     ]),
   );
+// Repair older drag selections without overwriting an existing definition.
+for (const [old, entry] of Object.entries(terms)) {
+  const term = cleanTerm(entry.term);
+  if (!term || term === entry.term) continue;
+  const language = old.split(":")[0];
+  const next = language + ":" + term.toLocaleLowerCase(language);
+  if (terms[next]) continue;
+  terms[next] = { ...entry, term };
+  delete terms[old];
+}
+for (const entry of Object.values(terms))
+  if (entry.root) entry.root = cleanTerm(entry.root);
+for (const b of Object.values(books)) {
+  for (const item of [...(b.points || []), ...(b.joins || [])])
+    item.term = cleanTerm(item.term) || item.term;
+}
 let doc,
   id,
   book,
@@ -227,7 +243,7 @@ let rootStatus = 0,
   rootDraftKey = "",
   rootDirty = false;
 const rootDrafts = new Map();
-const cleanTerm = (t) => t.trim().replace(/\s+/g, " ");
+
 function rootChanged() {
   rootDirty = true;
   save.textContent = "Save both";
@@ -973,7 +989,7 @@ sheet.addEventListener("contextmenu", (event) => {
     });
   form.onsubmit = async (e) => {
     e.preventDefault();
-    const term = input.value.trim().replace(/\s+/g, " ");
+    const term = cleanTerm(input.value);
     if (!term) return;
     pin.term = term;
     pin.language = language.value;
@@ -1081,7 +1097,7 @@ function select() {
     first && last
       ? content.slice(first.start + r.startOffset, last.start + r.endOffset)
       : s.toString();
-  const t = selected.trim().replace(/\s+/g, " ");
+  const t = cleanTerm(selected);
   if (!t || t.length > 350) return;
   const start = first
     ? first.start + r.startOffset + selected.search(/\S/)
@@ -1390,7 +1406,12 @@ function vocabularyImport() {
         skipped++;
         continue;
       }
-      const [, term, translation] = pair;
+      const [, raw, translation] = pair;
+      const term = cleanTerm(raw);
+      if (!term) {
+        skipped++;
+        continue;
+      }
       const k = "de:" + term.toLocaleLowerCase("de");
       if (terms[k]) {
         skipped++;

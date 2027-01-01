@@ -13,7 +13,7 @@ try {
   await p.click("#importTerms summary");
   await p.fill(
     "#importTerms textarea",
-    "Haus house\ngehen   to go\r\n\nHAUS duplicate\ninvalid",
+    "Haus, house\ngehen   to go\r\n\nHAUS duplicate\ninvalid",
   );
   await p.click("#importTerms button");
   await p.waitForSelector("text=Imported 2 German words · 2 skipped");
@@ -22,7 +22,7 @@ try {
   await p.selectOption("#lang", "de");
   await p.click("#vocab");
   const rows = await p.innerText("#body");
-  assert.match(rows, /Haus — house · 1/);
+  assert.match(rows, /haus — house · 1/);
   assert.match(rows, /gehen — to go · 1/);
   console.log("Import passed");
 } finally {

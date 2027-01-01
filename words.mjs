@@ -1,3 +1,11 @@
+// Clean lookup text only. Keep punctuation inside phrases and in the PDF.
+export function cleanTerm(text) {
+  return text
+    .trim()
+    .replace(/\s+/gu, " ")
+    .replace(/[.,…，。． ]+$/u, "");
+}
+
 // Keep PDF.js text nodes intact for native selection, copying and OCR alignment.
 export function pageWords(content, language, terms, joins = []) {
   const segments = new Intl.Segmenter(language, { granularity: "word" });
@@ -41,7 +49,12 @@ export function pageWords(content, language, terms, joins = []) {
   }
   const phrases = [];
   for (const [key, v] of Object.entries(terms)) {
-    if (!key.startsWith(language + ":") || !v.term.trim()) continue;
+    if (
+      !key.startsWith(language + ":") ||
+      !v.term.trim() ||
+      cleanTerm(v.term) !== v.term
+    )
+      continue;
     // Single words already have their status. Also match saved expressions spanning several segments.
     const pieces = [...segments.segment(v.term)];
     if (pieces.length === 1 && pieces[0].isWordLike && /\p{L}/u.test(v.term))
