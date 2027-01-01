@@ -1,7 +1,7 @@
 import { playVoice, stopVoice } from "./speech.js";
 import { setupFind } from "./find.mjs";
 import { wordTypes } from "./word-types.mjs";
-import { pageWords } from "./words.mjs";
+import { pageWords, readingRuns } from "./words.mjs";
 import { german } from "./dictionary.js";
 import * as pdf from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -395,7 +395,7 @@ async function indexBooks() {
         cache = k + ":" + language;
       let source;
       try {
-        const saved = await get("words:v1:" + cache);
+        const saved = await get("words:v2:" + cache);
         if (saved) {
           wordLists.set(cache, saved);
           continue;
@@ -418,8 +418,8 @@ async function indexBooks() {
           const page = await source.getPage(n);
           try {
             const { items } = await page.getTextContent();
-            const text = items
-              .map((i) => (i.str || "") + (i.hasEOL ? " " : ""))
+            const text = readingRuns(items)
+              .map((run, i) => run + (items[i].hasEOL ? " " : ""))
               .join("");
             for (const { segment, isWordLike } of segmenter.segment(text))
               if (isWordLike && /\p{L}/u.test(segment))
@@ -436,7 +436,7 @@ async function indexBooks() {
         if (skipped) throw Error("Some pages could not be read");
         const list = [...words];
         wordLists.set(cache, list);
-        await set("words:v1:" + cache, list);
+        await set("words:v2:" + cache, list);
       } catch (error) {
         console.warn(error);
         progress.set(k, "Count unavailable");
@@ -1208,8 +1208,10 @@ async function render(reset = true) {
   canvas.style.width = "100%";
   layer.className = "textLayer";
   layer.style.setProperty("--scale-factor", factor);
+  const source = await page.getTextContent();
+  const runs = readingRuns(source.items);
   const text = new pdf.TextLayer({
-    textContentSource: page.streamTextContent(),
+    textContentSource: source,
     container: layer,
     viewport,
   });
@@ -1228,11 +1230,11 @@ async function render(reset = true) {
   content = "";
   nodes = [];
   let previous;
-  for (const span of text.textDivs) {
+  for (const [i, span] of text.textDivs.entries()) {
     const node = span.firstChild;
     if (!node?.length) continue;
     const box = span.getBoundingClientRect();
-    if (previous && !/\s$/.test(content) && !/^\s/.test(node.data)) {
+    if (previous && !previous.endsWithSpace && !/^\s/.test(node.data)) {
       const size = Math.min(previous.height, box.height);
       const gap = Math.max(
         box.left - previous.right,
@@ -1245,9 +1247,15 @@ async function render(reset = true) {
         content += "\n";
       else if (newLine || gap > size * 0.14) content += " ";
     }
-    previous = box;
+    previous = {
+      height: box.height,
+      left: box.left,
+      right: box.right,
+      bottom: box.bottom,
+      endsWithSpace: /\s$/.test(node.data),
+    };
     const start = content.length;
-    content += node.data;
+    content += runs[i];
     nodes.push({ node, start, end: content.length });
   }
   tip.textContent = content.trim()

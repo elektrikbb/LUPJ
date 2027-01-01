@@ -1,3 +1,4 @@
+import { readingRuns } from "./words.mjs";
 const $ = (s) => document.querySelector(s);
 export function setupFind({ navigate, desk, sheet, modal }) {
   const bar = $("#findBar"),
@@ -118,8 +119,9 @@ export function setupFind({ navigate, desk, sheet, modal }) {
           // Keep line breaks searchable without counting them in text-layer offsets.
           let text = "";
           const breaks = [];
-          for (const item of items) {
-            text += item.str || "";
+          const runs = readingRuns(items);
+          for (const [i, item] of items.entries()) {
+            text += runs[i];
             if (item.hasEOL) {
               breaks.push(text.length);
               text += "\n";

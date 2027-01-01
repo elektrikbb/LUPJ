@@ -78,3 +78,25 @@ export function pageWords(content, language, terms, joins = []) {
   }
   return [...merged, ...linked].sort((a, b) => a.start - b.start);
 }
+
+// Mask references only in the reading text. Keep UTF-16 offsets aligned with
+// the unmodified PDF.js spans, including multi-digit and rotated footnotes.
+export function readingRuns(items) {
+  let base;
+  return items.map(({ str = "", transform }) => {
+    const text = str.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/gu, " ");
+    if (base && /^\s*\d+[.,;)]?\s*$/.test(text)) {
+      const [a, b, , , x, y] = base;
+      const size = Math.hypot(a, b);
+      const rise = ((transform[5] - y) * a - (transform[4] - x) * b) / size;
+      if (
+        rise > size * 0.12 &&
+        rise < size &&
+        Math.hypot(transform[0], transform[1]) <= size * 1.05
+      )
+        return text.replace(/\d/g, " ");
+    }
+    if (text.trim()) base = /\p{L}/u.test(text) ? transform : null;
+    return text;
+  });
+}
