@@ -39,3 +39,5 @@ Click the magnifying glass or press Ctrl+F (⌘F on Mac). Type a word or phrase 
 Ctrl+Shift+right-click a spot on a PDF to save a red bookmark at that position. Multiple spots can share a page. Click a red marker to name or remove it, or open Bookmarks and choose its page button to return to that spot at the current zoom. The footer icon still toggles a whole-page bookmark.
 
 Expand Define root or Edit root below the Root field to edit the shared vocabulary entry. Its translation, status, word types, notes, example and optional further root are independent of the current word. Save term and root saves both. Linking a root without editing its fields leaves its entry unchanged.
+
+Click a word and select Ignore on this page to hide its highlights, hover preview and automatic lookup for this page, book and reading language. Click the unhighlighted word to restore it. This does not change the saved word, its familiarity or the document word counts.

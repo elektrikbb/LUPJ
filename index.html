@@ -112,6 +112,10 @@
           >dict.cc ↗</a
         ><select aria-label="Reading language" id="lang"></select>
       </div>
+      <div id="pageIgnored" hidden>
+        <p></p>
+        <button id="restorePage" class="primary">Restore on this page</button>
+      </div>
       <article>
         <div class="row">
           <h1 id="word"></h1>
@@ -125,7 +129,13 @@
 
         <div id="levels" role="group" aria-label="Learning status"></div>
         <div class="row" id="legend">
-          <span>New</span><span>Learning</span><span>Known</span>
+          <span>New</span
+          ><button
+            id="ignorePage"
+            title="Hide all occurrences of this word on this page only"
+          >
+            Ignore on this page</button
+          ><span>Known</span>
         </div>
         <textarea
           aria-label="Translation"

@@ -113,7 +113,7 @@ const statuses = ["New", "1", "2", "3", "4", "5", "Known", "Ignored"];
 colors.forEach((c, i) => {
   const b = document.createElement("button");
   b.style.background = c;
-  b.title = statuses[i];
+  b.title = i === 7 ? "Ignore across all books" : statuses[i];
   b.textContent = ["N", 1, 2, 3, 4, 5, "✓", ""][i];
   if (i === 7) b.innerHTML = '<i data-lucide="eye-off"></i>';
   b.onclick = () => choose(i);
@@ -652,7 +652,54 @@ function configureJoin(parts, separators) {
 }
 
 let selectionParts = [];
+const pageIgnored = $("#pageIgnored"),
+  ignorePage = $("#ignorePage");
+function ignoredHere(term) {
+  return Boolean(book?.ignoredPages?.[book.page]?.includes(key(term)));
+}
+let ignoredSelection;
+async function changePageIgnore(term, ignored, parts, example) {
+  const currentBook = book,
+    page = book.page,
+    langCode = lang.value;
+  const byPage = (book.ignoredPages ??= {});
+  const before = byPage[page] || [];
+  const values = new Set(before);
+  if (ignored) values.add(key(term));
+  else values.delete(key(term));
+  byPage[page] = [...values];
+  if (!(await persist())) {
+    byPage[page] = before;
+    return;
+  }
+  if (book !== currentBook || page !== book.page || lang.value !== langCode)
+    return;
+  highlight();
+  edit(term, example, parts);
+}
+ignorePage.onclick = () =>
+  changePageIgnore(word.textContent, true, selectionParts, context.textContent);
+$("#restorePage").onclick = () => {
+  const { term, parts, example } = ignoredSelection;
+  changePageIgnore(term, false, parts, example);
+};
 function edit(t, example = "", parts = [], separators) {
+  const pageWord =
+    t &&
+    (parts.length || example) &&
+    !parts.some((p) => p.pin) &&
+    hits.some((h) => key(h.item.term) === key(t));
+  const suppressed = pageWord && ignoredHere(t);
+  pageIgnored.hidden = !suppressed;
+  ignorePage.hidden = !pageWord;
+  ignoredSelection = suppressed ? { term: t, parts, example } : null;
+  if (suppressed) {
+    pageIgnored.querySelector("p").textContent =
+      "“" + t + "” is ignored on page " + book.page + ".";
+    $("aside").scrollTop = 0;
+    t = "";
+    parts = [];
+  }
   configureJoin(parts, separators);
   selectionParts = parts;
   for (const point of sheet.querySelectorAll(".point"))
@@ -668,6 +715,7 @@ function edit(t, example = "", parts = [], separators) {
   german(t, lang.value);
   panel.hidden = save.hidden = !t;
   $("#emptyTerm").hidden = tip.hidden = Boolean(t);
+  if (suppressed) tip.hidden = true;
   if (!t) return;
   const data = terms[key(t)];
   typePanel.hidden = lang.value !== "de";
@@ -784,7 +832,7 @@ function fillPreview(item) {
 sheet.addEventListener("pointermove", (event) => {
   if (event.buttons || event.pointerType === "touch") return hidePreview();
   const item = hitAt(event);
-  if (!item) return hidePreview();
+  if (!item || (!item.pin && ignoredHere(item.term))) return hidePreview();
   if (preview.hidden || hoveredItem !== item) {
     hoveredItem = item;
     if (!fillPreview(item)) return hidePreview();
@@ -910,6 +958,7 @@ function highlight() {
   const joins = (book.joins || []).filter((j) => j.page === book.page);
   for (const item of pageWords(content, lang.value, terms, joins)) {
     const { status } = item;
+    const hiddenHere = ignoredHere(item.term);
     for (const { start, end } of item.parts || [item]) {
       const first = nodes.find((n) => n.end > start),
         last = nodes.find((n) => n.end >= end);
@@ -926,7 +975,10 @@ function highlight() {
           top: box.top - pageBox.top + "px",
           width: box.width + "px",
           height: box.height + "px",
-          background: visible && status !== 7 ? colors[status] : "transparent",
+          background:
+            visible && !hiddenHere && status !== 7
+              ? colors[status]
+              : "transparent",
         });
         mark.dataset.level = status;
         hits.push({
