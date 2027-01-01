@@ -40,7 +40,7 @@ Ctrl+Shift+right-click a spot on a PDF to save a red bookmark at that position. 
 
 Expand Define root or Edit root below the Root field to edit the shared vocabulary entry. Its translation, status, word types, notes, example and optional further root are independent of the current word. Save term and root saves both. Linking a root without editing its fields leaves its entry unchanged.
 
-Click a word and select Ignore this one to hide the highlight, hover preview and automatic lookup for that occurrence only. Earlier page-wide exclusions are inactive because they lack a position. Click the unhighlighted word to restore it. This does not change the saved word, its familiarity or the document word counts.
+Click a word and select Ignore this one to hide the highlight, hover preview and automatic lookup for that occurrence only. Earlier page-wide exclusions are inactive because they lack a position. Click the unhighlighted word to restore it. The book counts a term while at least one occurrence or drawing label remains active. Globally ignored terms are excluded from both book counts. Saved translations remain available when restored.
 
 ### German speech
 

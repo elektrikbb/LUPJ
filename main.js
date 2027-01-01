@@ -366,18 +366,36 @@ const wordLists = new Map();
 function inventory(k, b) {
   const list = wordLists.get(k + ":" + b.language);
   if (!list) return progress.get(k) || "Counting words…";
-  const unique = new Set(list);
-  for (const j of b.joins || [])
-    if (j.language === b.language)
-      unique.add(j.term.toLocaleLowerCase(b.language));
+  const counts = new Map(list);
+  const prefix = b.language + ":";
+  for (const join of b.joins || []) {
+    if (join.language !== b.language) continue;
+    const t = join.term.toLocaleLowerCase(b.language);
+    counts.set(t, (counts.get(t) || 0) + 1);
+  }
+  // Each stored occurrence is offset:language:term. Never mutate the cached totals.
+  for (const ids of Object.values(b.ignoredOccurrences || {})) {
+    for (const id of ids) {
+      const entry = id.slice(id.indexOf(":") + 1);
+      if (!entry.startsWith(prefix)) continue;
+      const t = entry.slice(prefix.length);
+      if (counts.has(t)) counts.set(t, counts.get(t) - 1);
+    }
+  }
+  // Drawing labels are independent of ignored text on the page.
   for (const point of b.points || [])
     if (point.language === b.language)
-      unique.add(point.term.toLocaleLowerCase(b.language));
-  let defined = 0;
-  for (const t of unique)
-    if (terms[b.language + ":" + t]?.translation?.trim()) defined++;
+      counts.set(point.term.toLocaleLowerCase(b.language), 1);
+  let unique = 0,
+    defined = 0;
+  for (const [t, count] of counts) {
+    const data = terms[prefix + t];
+    if (count <= 0 || data?.status === 7) continue;
+    unique++;
+    if (data?.translation?.trim()) defined++;
+  }
   return (
-    unique.size.toLocaleString() +
+    unique.toLocaleString() +
     " unique · " +
     defined.toLocaleString() +
     " defined"
@@ -411,7 +429,7 @@ async function indexBooks() {
         cache = k + ":" + language;
       let source;
       try {
-        const saved = await get("words:v2:" + cache);
+        const saved = await get("words:v3:" + cache);
         if (saved) {
           wordLists.set(cache, saved);
           continue;
@@ -424,7 +442,7 @@ async function indexBooks() {
           cMapUrl: base + "cmaps/",
           cMapPacked: true,
         }).promise;
-        const words = new Set(),
+        const words = new Map(),
           segmenter = new Intl.Segmenter(language, { granularity: "word" });
         let skipped = 0;
         for (let n = 1; n <= source.numPages; n++) {
@@ -438,8 +456,10 @@ async function indexBooks() {
               .map((run, i) => run + (items[i].hasEOL ? " " : ""))
               .join("");
             for (const { segment, isWordLike } of segmenter.segment(text))
-              if (isWordLike && /\p{L}/u.test(segment))
-                words.add(segment.toLocaleLowerCase(language));
+              if (isWordLike && /\p{L}/u.test(segment)) {
+                const t = segment.toLocaleLowerCase(language);
+                words.set(t, (words.get(t) || 0) + 1);
+              }
           } catch {
             skipped++;
           }
@@ -452,7 +472,7 @@ async function indexBooks() {
         if (skipped) throw Error("Some pages could not be read");
         const list = [...words];
         wordLists.set(cache, list);
-        await set("words:v2:" + cache, list);
+        await set("words:v3:" + cache, list);
       } catch (error) {
         console.warn(error);
         progress.set(k, "Count unavailable");

@@ -72,7 +72,40 @@ try {
   await p.waitForSelector("#meaning");
   assert.equal(await p.inputValue("#meaning"), "house");
   assert.ok(!(await transparent(2)));
-  console.log("Occurrence-only ignore passed");
+  const stats = async () =>
+    (await p.innerText("#stats")).match(/\d+/g).map(Number);
+  await click(3);
+  await save("and", 2);
+  const before = await stats();
+  assert.equal(before[1], 2);
+  await p.click("#ignorePage");
+  await p.waitForSelector("#restorePage");
+  assert.deepEqual(await stats(), before);
+  await p.click("#next");
+  await p.waitForFunction(
+    () =>
+      document.querySelectorAll(".ink i")[3]?.style.background !==
+      "transparent",
+  );
+  await click(3);
+  await p.click("#ignorePage");
+  await p.waitForSelector("#restorePage");
+  const reduced = before.map((n) => n - 1);
+  assert.deepEqual(await stats(), reduced);
+  await p.reload();
+  await p.waitForSelector(".ink i");
+  await p.waitForSelector("#stats:has-text('defined')");
+  assert.deepEqual(await stats(), reduced);
+  await click(3);
+  await p.click("#restorePage");
+  await p.waitForSelector("#meaning");
+  assert.deepEqual(await stats(), before);
+  assert.equal(await p.inputValue("#meaning"), "and");
+  await save("and", 7);
+  assert.deepEqual(await stats(), reduced);
+  await save("and", 2);
+  assert.deepEqual(await stats(), before);
+  console.log("Occurrence-only ignore and counts passed");
 } finally {
   await b.close();
 }
