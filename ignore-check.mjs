@@ -41,7 +41,12 @@ try {
   await p.waitForSelector(".ink i");
   const transparent = async (i) =>
     mark(i).evaluate((el) => el.style.background === "transparent");
-  for (const i of [0, 2, 5]) assert.ok(await transparent(i));
+  assert.ok(await transparent(2));
+  for (const i of [0, 5]) {
+    assert.ok(!(await transparent(i)));
+    await hover(i);
+    assert.equal(await p.innerText(".glossMeaning"), "house");
+  }
   assert.ok(!(await transparent(1)));
   await hover(2);
   assert.ok(await p.isHidden("#gloss"));
@@ -50,20 +55,24 @@ try {
   assert.ok(await p.isHidden("#lookup"));
   await p.click("#next");
   await p.waitForFunction(
-    () => document.querySelector(".ink i")?.style.background !== "transparent",
+    () =>
+      document.querySelectorAll(".ink i")[2]?.style.background !==
+      "transparent",
   );
   await hover(2);
   assert.equal(await p.innerText(".glossMeaning"), "house");
   await p.click("#prev");
   await p.waitForFunction(
-    () => document.querySelector(".ink i")?.style.background === "transparent",
+    () =>
+      document.querySelectorAll(".ink i")[2]?.style.background ===
+      "transparent",
   );
-  await click(0);
+  await click(2);
   await p.click("#restorePage");
   await p.waitForSelector("#meaning");
   assert.equal(await p.inputValue("#meaning"), "house");
   assert.ok(!(await transparent(2)));
-  console.log("Page-only ignore passed");
+  console.log("Occurrence-only ignore passed");
 } finally {
   await b.close();
 }

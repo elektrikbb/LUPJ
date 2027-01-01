@@ -101,13 +101,13 @@ for (const code of "es en fr de it pt nl ru ja zh ko ar pl tr sv da no fi cs el 
     ),
   );
 const colors = [
-  "#c2ddff",
-  "#ffcfc6",
-  "#ffdfad",
-  "#ffeda0",
-  "#e6edac",
-  "#c6ebcf",
-  "#91dac1",
+  "#89c4ff",
+  "#ff878d",
+  "#ffb358",
+  "#ffe85c",
+  "#c5a2ff",
+  "#65dfdd",
+  "#79dc81",
   "#e7eae9",
 ];
 const statuses = ["New", "1", "2", "3", "4", "5", "Known", "Ignored"];
@@ -692,19 +692,26 @@ function configureJoin(parts, separators) {
 let selectionParts = [];
 const pageIgnored = $("#pageIgnored"),
   ignorePage = $("#ignorePage");
-function ignoredHere(term) {
-  return Boolean(book?.ignoredPages?.[book.page]?.includes(key(term)));
+// A joined word can have several highlight rectangles sharing one start.
+function occurrenceId(item) {
+  return item.start + ":" + key(item.term);
+}
+function ignoredHere(item) {
+  return Boolean(
+    book?.ignoredOccurrences?.[book.page]?.includes(occurrenceId(item)),
+  );
 }
 let ignoredSelection;
 async function changePageIgnore(term, ignored, parts, example) {
   const currentBook = book,
     page = book.page,
     langCode = lang.value;
-  const byPage = (book.ignoredPages ??= {});
+  const byPage = (book.ignoredOccurrences ??= {});
   const before = byPage[page] || [];
   const values = new Set(before);
-  if (ignored) values.add(key(term));
-  else values.delete(key(term));
+  const id = occurrenceId(parts[0]);
+  if (ignored) values.add(id);
+  else values.delete(id);
   byPage[page] = [...values];
   if (!(await persist())) {
     byPage[page] = before;
@@ -743,16 +750,18 @@ function edit(t, example = "", parts = [], separators) {
   stopVoice();
   const pageWord =
     t &&
-    (parts.length || example) &&
-    !parts.some((p) => p.pin) &&
-    hits.some((h) => key(h.item.term) === key(t));
-  const suppressed = pageWord && ignoredHere(t);
+    parts.length === 1 &&
+    !parts[0].pin &&
+    hits.some(
+      (h) => h.item.start === parts[0].start && key(h.item.term) === key(t),
+    );
+  const suppressed = pageWord && ignoredHere(parts[0]);
   pageIgnored.hidden = !suppressed;
   ignorePage.hidden = !pageWord;
   ignoredSelection = suppressed ? { term: t, parts, example } : null;
   if (suppressed) {
     pageIgnored.querySelector("p").textContent =
-      "“" + t + "” is ignored on page " + book.page + ".";
+      "Only this occurrence of “" + t + "” is ignored.";
     $("aside").scrollTop = 0;
     t = "";
     parts = [];
@@ -883,7 +892,7 @@ function fillPreview(item) {
 sheet.addEventListener("pointermove", (event) => {
   if (event.buttons || event.pointerType === "touch") return hidePreview();
   const item = hitAt(event);
-  if (!item || (!item.pin && ignoredHere(item.term))) return hidePreview();
+  if (!item || (!item.pin && ignoredHere(item))) return hidePreview();
   if (preview.hidden || hoveredItem !== item) {
     hoveredItem = item;
     if (!fillPreview(item)) return hidePreview();
@@ -1009,7 +1018,7 @@ function highlight() {
   const joins = (book.joins || []).filter((j) => j.page === book.page);
   for (const item of pageWords(content, lang.value, terms, joins)) {
     const { status } = item;
-    const hiddenHere = ignoredHere(item.term);
+    const hiddenHere = ignoredHere(item);
     for (const { start, end } of item.parts || [item]) {
       const first = nodes.find((n) => n.end > start),
         last = nodes.find((n) => n.end >= end);
@@ -1074,8 +1083,14 @@ function select() {
       : s.toString();
   const t = selected.trim().replace(/\s+/g, " ");
   if (!t || t.length > 350) return;
-  const start = (first?.start || 0) + r.startOffset;
-  edit(t, sentence(start), [{ term: t, start }]);
+  const start = first
+    ? first.start + r.startOffset + selected.search(/\S/)
+    : undefined;
+  edit(
+    t,
+    sentence(start ?? 0),
+    start === undefined ? [] : [{ term: t, start }],
+  );
 }
 document.addEventListener("selectionchange", select);
 save.onclick = async () => {
