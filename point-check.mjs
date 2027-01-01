@@ -39,7 +39,9 @@ try {
   const page = await p.locator("#sheet").boundingBox();
   assert.ok(Math.abs(box.y + box.height / 2 - page.y - 330) < 2);
   await point.hover();
-  assert.equal(await p.innerText("#gloss"), "Haus\nhouse\ndas Haus");
+  assert.equal(await p.innerText(".glossTerm"), "Haus");
+  assert.equal(await p.innerText(".glossMeaning"), "house");
+  assert.equal(await p.innerText(".glossNote"), "das Haus");
   await point.click();
   assert.equal(await p.inputValue("#meaning"), "house");
   assert.equal(

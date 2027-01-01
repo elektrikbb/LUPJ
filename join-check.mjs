@@ -55,7 +55,9 @@ try {
   await p.waitForSelector(".ink i");
   for (const i of [0, 1]) {
     await hover(i);
-    assert.equal(await p.innerText("#gloss"), "Haustür\nfront door");
+    assert.equal(await p.innerText(".glossTerm"), "Haustür");
+    assert.equal(await p.innerText(".glossMeaning"), "front door");
+    assert.equal(await p.innerText(".glossStatus"), "Level 4");
     assert.equal(await mark(i).getAttribute("data-level"), "4");
   }
   await click(2);

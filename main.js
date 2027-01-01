@@ -639,50 +639,85 @@ function hitAt(event) {
     (b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom,
   )?.item;
 }
+let hoveredItem;
+function glossPart(parent, name, value = "") {
+  const node = document.createElement("div");
+  node.className = name;
+  node.textContent = value;
+  parent.append(node);
+  return node;
+}
+function fillPreview(item) {
+  const data = terms[key(item.term)];
+  const root = data?.root;
+  const forms = (relatives.get(key(root || item.term)) || []).filter(
+    (v) => key(v.term) !== key(item.term),
+  );
+  if (!item.pin && !data && !forms.length) return false;
+  preview.replaceChildren();
+  const head = glossPart(preview, "glossHead");
+  glossPart(head, "glossTerm", item.term);
+  const status = data?.status ?? 0;
+  const badge = glossPart(
+    head,
+    "glossStatus",
+    status > 0 && status < 6 ? "Level " + status : statuses[status],
+  );
+  badge.style.background = colors[status];
+  if (data?.translation) glossPart(preview, "glossMeaning", data.translation);
+  if (data?.types?.length) {
+    const tags = glossPart(preview, "glossTypes");
+    for (const type of data.types) glossPart(tags, "glossTag", type);
+  }
+  function section(title) {
+    const section = glossPart(preview, "glossSection");
+    glossPart(section, "glossLabel", title);
+    return section;
+  }
+  if (data?.notes) glossPart(section("Notes"), "glossNote", data.notes);
+  function related(parent, term, meaning) {
+    const row = glossPart(parent, "glossRelated");
+    glossPart(row, "glossForm", term);
+    if (meaning) glossPart(row, "glossDefinition", meaning);
+  }
+  if (root) related(section("Root"), root, terms[key(root)]?.translation);
+  if (forms.length) {
+    const group = section("Related forms");
+    for (const v of forms.slice(0, 4)) related(group, v.term, v.translation);
+    if (forms.length > 4)
+      glossPart(
+        group,
+        "glossMore",
+        "+" + (forms.length - 4) + " more in the sidebar",
+      );
+  }
+  return true;
+}
 sheet.addEventListener("pointermove", (event) => {
   if (event.buttons || event.pointerType === "touch") return hidePreview();
   const item = hitAt(event);
   if (!item) return hidePreview();
-  const data = terms[key(item.term)];
-  const root = data?.root;
-  const forms = relatives.get(key(root || item.term)) || [];
-  const lines = [
-    item.term,
-    data?.types?.join(" · "),
-    data?.translation,
-    data?.notes,
-  ].filter(Boolean);
-  if (root)
-    lines.push(
-      "Root · " +
-        root +
-        (terms[key(root)]?.translation
-          ? " — " + terms[key(root)].translation
-          : ""),
-    );
-  const others = forms.filter((v) => key(v.term) !== key(item.term));
-  if (others.length)
-    lines.push(
-      "Forms · " +
-        others
-          .map(
-            (v) => v.term + (v.translation ? " (" + v.translation + ")" : ""),
-          )
-          .join(", "),
-    );
-  if (!item.pin && lines.length === 1) return hidePreview();
-  const label = lines.join("\n");
-  if (preview.hidden || preview.textContent !== label) {
-    preview.textContent = label;
+  if (preview.hidden || hoveredItem !== item) {
+    hoveredItem = item;
+    if (!fillPreview(item)) return hidePreview();
     preview.hidden = false;
   }
-  const x = Math.min(event.clientX + 12, innerWidth - preview.offsetWidth - 10);
+  const w = preview.offsetWidth,
+    h = preview.offsetHeight;
+  const x =
+    event.clientX + 16 + w <= innerWidth - 8
+      ? event.clientX + 16
+      : event.clientX - w - 16;
   const y =
-    event.clientY + 20 + preview.offsetHeight < innerHeight
-      ? event.clientY + 20
-      : event.clientY - preview.offsetHeight - 10;
-  preview.style.left = Math.max(8, x) + "px";
-  preview.style.top = Math.max(8, y) + "px";
+    event.clientY + 18 + h <= innerHeight - 8
+      ? event.clientY + 18
+      : event.clientY - h - 14;
+  preview.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + "px";
+  preview.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + "px";
+});
+window.addEventListener("resize", hidePreview);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") hidePreview();
 });
 sheet.addEventListener("pointerleave", hidePreview);
 sheet.addEventListener("pointerdown", hidePreview);

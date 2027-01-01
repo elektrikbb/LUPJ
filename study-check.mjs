@@ -28,9 +28,8 @@ try {
   await p.click("#save");
   await p.waitForSelector('#save:has-text("Saved")');
   await p.mouse.move(...base);
-  assert.ok(
-    (await p.innerText("#gloss")).includes(form + " (test translation)"),
-  );
+  assert.equal(await p.innerText(".glossForm"), form);
+  assert.equal(await p.innerText(".glossDefinition"), "test translation");
   const updated = await stats();
   console.log(original, updated, root, form);
   assert.notEqual(updated, original);
