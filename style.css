@@ -805,3 +805,28 @@ article a {
     padding: 4px 6px;
   }
 }
+#importTerms {
+  margin: 0 0 12px;
+  color: var(--green);
+}
+#importTerms summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 5px 0;
+}
+#importTerms p {
+  color: #42504e;
+  line-height: 1.45;
+}
+#importTerms textarea {
+  min-height: 115px;
+  max-height: 35vh;
+}
+#importTerms button {
+  margin-top: 8px;
+}
+#importResult:not(:empty) {
+  font-size: 13px;
+  margin: 10px 0;
+  color: var(--green);
+}

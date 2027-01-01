@@ -1003,11 +1003,78 @@ library.onclick = () => {
     file.click();
   });
 };
+function vocabularyImport() {
+  const form = document.createElement("details");
+  form.id = "importTerms";
+  form.innerHTML = `<summary>Import German vocabulary</summary>
+ <p>One German word per line, followed by a space and its English meaning. New words start at level 1. Existing entries are skipped.</p>
+ <textarea rows="6" aria-label="German and English pairs" placeholder="Haus house&#10;gehen to go"></textarea>
+ <button class="primary">Import</button>`;
+  const input = form.querySelector("textarea"),
+    submit = form.querySelector("button");
+  submit.onclick = async () => {
+    const added = [];
+    let skipped = 0;
+    for (const line of input.value.split(/\r\n?|\n/)) {
+      if (!line.trim()) continue;
+      const pair = line.trim().match(/^(\S+)\s+(.+)$/u);
+      if (!pair) {
+        skipped++;
+        continue;
+      }
+      const [, term, translation] = pair;
+      const k = "de:" + term.toLocaleLowerCase("de");
+      if (terms[k]) {
+        skipped++;
+        continue;
+      }
+      terms[k] = {
+        term,
+        translation,
+        status: 1,
+        notes: "",
+        root: "",
+        types: [],
+        example: "",
+      };
+      added.push(k);
+    }
+    if (added.length) {
+      submit.disabled = true;
+      requestPersistence();
+      if (!(await persist())) {
+        for (const k of added) delete terms[k];
+        submit.disabled = false;
+        return;
+      }
+      highlight();
+      if (
+        !panel.hidden &&
+        added.includes(key(word.textContent)) &&
+        !meaning.value &&
+        !note.value &&
+        !rootField.value &&
+        !types.get().length &&
+        level === 0
+      )
+        edit(word.textContent, context.textContent, selectionParts);
+      vocab.onclick();
+    }
+    $("#importResult").textContent =
+      "Imported " + added.length + " German words · " + skipped + " skipped";
+  };
+  const result = document.createElement("div");
+  result.id = "importResult";
+  result.setAttribute("role", "status");
+  body.append(form, result);
+}
+
 vocab.onclick = () => {
   const items = Object.entries(terms)
     .filter(([k]) => k.startsWith(lang.value + ":"))
     .map(([, v]) => v);
   show("Vocabulary · " + items.length);
+  vocabularyImport();
   const search = document.createElement("input");
   search.placeholder = "Search " + lang.selectedOptions[0].text + " terms";
   body.append(search);
