@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
-<script type="module" crossorigin src="./assets/index-CiPXVyOw.js"></script>
-<link rel="stylesheet" crossorigin href="./assets/index-C_MUYB1m.css">
+<script type="module" crossorigin src="./assets/index-DB60nYM-.js"></script>
+<link rel="stylesheet" crossorigin href="./assets/index-CdeljqYh.css">
 
   <meta charset="utf-8" /><meta
     name="viewport"
@@ -14,6 +14,9 @@
         <i data-lucide="book-open-text"></i>Reader</button
       ><button id="library"><i data-lucide="library"></i>Library</button
       ><button id="vocab"><i data-lucide="layers"></i>Vocabulary</button>
+      <button id="practice" title="Practice">
+        <i data-lucide="mic"></i>Practice
+      </button>
     </nav>
     <button class="primary" id="upload">
       <i data-lucide="plus"></i>Open PDF</button
@@ -116,7 +119,9 @@
       </div>
       <div id="pageIgnored" hidden>
         <p></p>
-        <button id="restorePage" class="primary">Restore this occurrence</button>
+        <button id="restorePage" class="primary">
+          Restore this occurrence
+        </button>
       </div>
       <article>
         <div class="row">
@@ -263,5 +268,43 @@
     <button id="closebox" aria-label="Close"><i data-lucide="x"></i></button>
     <h2 id="heading"></h2>
     <div id="body"></div>
+  </dialog>
+  <dialog id="trainer" aria-labelledby="practiceTitle">
+    <button id="exitPractice" aria-label="Close practice">
+      <i data-lucide="x"></i>
+    </button>
+    <h2 id="practiceTitle">German pronunciation</h2>
+    <div class="filters">
+      <select id="sourceBook" aria-label="Vocabulary source"></select>
+      <select id="skill" aria-label="Familiarity"></select>
+      <select id="kind" aria-label="Word type"></select>
+    </div>
+    <div class="drill">
+      <small id="position"></small>
+      <div id="promptTerm" lang="de"></div>
+      <div id="glossary"></div>
+      <div id="tools">
+        <div class="row">
+          <button id="listen">Listen</button>
+          <button class="primary" id="record">Record</button>
+          <button id="replay" disabled>Replay mine</button>
+        </div>
+        <div id="practiceVoice"></div>
+        <div id="feedback" role="status"></div>
+      </div>
+    </div>
+    <div class="row" id="turn">
+      <button id="backCard">← Back</button><span id="history"></span
+      ><button id="nextCard">Next →</button>
+    </div>
+    <p>
+      Record up to 5 seconds. Whisper checks which words it heard. It cannot
+      grade individual sounds.
+    </p>
+    <small
+      >Local audio only · First use downloads Whisper (~42 MB) and speech
+      software. Listen uses your German voice pack. Only practice results are
+      saved.</small
+    >
   </dialog>
 </html>
