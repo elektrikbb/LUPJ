@@ -16,6 +16,7 @@
   "type": "commonjs",
   "dependencies": {
     "@huggingface/transformers": "^3.5.2",
+    "@shiguredo/rnnoise-wasm": "^2025.1.5",
     "espeak-phonemizer": "^0.2.0",
     "idb-keyval": "^6.3.0",
     "lucide": "^1.96.0",

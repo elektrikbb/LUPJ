@@ -29,6 +29,7 @@ try {
   await p.evaluate(() => {
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
+      if (window.reference) window.lastClip = this.buffer;
       window.reference ??= this.buffer;
       return start.apply(this, args);
     };
@@ -38,7 +39,19 @@ try {
       const out = ctx.createMediaStreamDestination();
       const src = ctx.createBufferSource();
       src.buffer = window.reference;
-      src.connect(out);
+      const fan = ctx.createBufferSource();
+      fan.buffer = ctx.createBuffer(1, ctx.sampleRate * 6, ctx.sampleRate);
+      const samples = fan.buffer.getChannelData(0);
+      let seed = 42;
+      for (let i = 0; i < samples.length; i++) {
+        seed = (seed * 16807) % 2147483647;
+        samples[i] =
+          0.022 * Math.sin((i * 2 * Math.PI * 125) / ctx.sampleRate) +
+          0.018 * ((2 * seed) / 2147483647 - 1);
+      }
+      if (window.noiseOnly || window.noisy) fan.connect(out);
+      fan.start();
+      if (!window.noiseOnly) src.connect(out);
       src.start(ctx.currentTime + 0.25);
       window.mic = out.stream;
       return out.stream;
@@ -48,18 +61,35 @@ try {
   await p.waitForFunction(() => window.reference !== undefined);
   await p.click("#record");
   await p.waitForSelector("#record.live");
-  await p.waitForTimeout(2300);
+  await p.waitForTimeout(4350);
   await p.click("#record");
   await p.waitForFunction(
     () => document.querySelector("#record").textContent === "Retry",
   );
   console.log(await p.innerText("#feedback"));
+  console.log(
+    await p.evaluate(() => [
+      window.reference.duration,
+      window.lastClip.duration,
+    ]),
+  );
   assert.match(await p.innerText("#feedback"), /Word match/);
   assert.equal(
     await p.evaluate(() => window.mic.getAudioTracks()[0].readyState),
     "ended",
   );
   await p.click("#replay");
+  await p.evaluate(() => (window.noiseOnly = true));
+  await p.click("#record");
+  await p.waitForSelector("#record.live");
+  await p.waitForTimeout(1200);
+  await p.click("#record");
+  await p.waitForFunction(
+    () => document.querySelector("#record").textContent === "Retry",
+  );
+  assert.match(await p.innerText("#feedback"), /not counted/);
+  assert.match(await p.textContent("#history"), /1 \/ 1 word matches/);
+  await p.evaluate(() => ((window.noiseOnly = false), (window.noisy = true)));
   await p.click("#exitPractice");
   let downloads = 0;
   p.on("request", (r) => {
@@ -71,6 +101,14 @@ try {
   await p.waitForFunction(
     () => document.querySelector("#record").textContent === "Retry",
   );
+  console.log(await p.innerText("#feedback"));
+  await p.click("#replay");
+  const rms = await p.evaluate(() => {
+    const tail = window.lastClip.getChannelData(0).slice(-12000);
+    return Math.sqrt(tail.reduce((a, x) => a + x * x, 0) / tail.length);
+  });
+  console.log("Cleaned fan RMS", rms);
+  assert.ok(rms < 0.01);
   assert.match(await p.innerText("#feedback"), /Try again/);
   assert.equal(downloads, 0);
   await p.click("#record");

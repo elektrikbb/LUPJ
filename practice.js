@@ -53,6 +53,7 @@ export async function openPractice(terms, books, bookCounts, statuses) {
   let cards,
     index,
     worker,
+    suppressor,
     recorder,
     stream,
     timer,
@@ -80,6 +81,8 @@ export async function openPractice(terms, books, bookCounts, statuses) {
     stopAudio();
     clip = null;
     recorder = null;
+    suppressor?.terminate();
+    suppressor = null;
     worker?.terminate();
     worker = null;
     unloadVoice();
@@ -163,6 +166,48 @@ export async function openPractice(terms, books, bookCounts, statuses) {
     record.textContent = "Retry";
     feedback.textContent = message;
   }
+  function isolate(audio, turn) {
+    feedback.textContent = "Reducing background noise…";
+    suppressor ??= new Worker(new URL("./noise-worker.js", import.meta.url), {
+      type: "module",
+    });
+    function failed() {
+      suppressor?.terminate();
+      suppressor = null;
+      fail("Noise filter unavailable. Reconnect and retry.");
+    }
+    suppressor.onerror = failed;
+    suppressor.onmessage = async ({ data }) => {
+      if (turn !== version) return;
+      if (data.error) return failed();
+      if (data.quiet)
+        return fail(
+          "No clear speech detected. Try closer to the mic. Attempt not counted.",
+        );
+      try {
+        const cleaned = context.createBuffer(1, data.output.length, 48000);
+        cleaned.copyToChannel(data.output, 0);
+        // Replay the full-band result and resample a separate copy for Whisper.
+        const offline = new OfflineAudioContext(
+          1,
+          Math.ceil(cleaned.length / 3),
+          16000,
+        );
+        const source = offline.createBufferSource();
+        source.buffer = cleaned;
+        source.connect(offline.destination);
+        source.start();
+        const mono = await offline.startRendering();
+        if (turn !== version) return;
+        clip = cleaned;
+        recognize(mono.getChannelData(0).slice(data.from / 3, data.to / 3));
+      } catch {
+        if (turn === version) fail("Could not process audio. Try again.");
+      }
+    };
+    const input = audio.getChannelData(0).slice(0, 240000);
+    suppressor.postMessage(input, [input.buffer]);
+  }
   function recognize(samples) {
     feedback.textContent = worker
       ? "Listening back…"
@@ -214,11 +259,16 @@ export async function openPractice(terms, books, bookCounts, statuses) {
     busy(true);
     feedback.textContent = "Waiting for microphone…";
     try {
-      context ??= new AudioContext({ sampleRate: 16000 });
+      context ??= new AudioContext({ sampleRate: 48000 });
       await context.resume();
       if (turn !== version) return;
       const mic = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1 },
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          voiceIsolation: true,
+        },
       });
       if (turn !== version) {
         mic.getTracks().forEach((t) => t.stop());
@@ -239,14 +289,8 @@ export async function openPractice(terms, books, bookCounts, statuses) {
             await new Blob(chunks).arrayBuffer(),
           );
           if (turn !== version) return;
-          clip = audio;
-          const samples = audio.getChannelData(0).slice(0, 80000);
-          if (
-            samples.length < 4800 ||
-            !samples.some((s) => Math.abs(s) > 0.008)
-          )
-            return fail("Too quiet or too short. Speak again.");
-          recognize(samples);
+          if (audio.duration < 0.3) return fail("Too short. Try again.");
+          isolate(audio, turn);
         } catch {
           if (turn === version) fail("Could not process recording. Try again.");
         }
