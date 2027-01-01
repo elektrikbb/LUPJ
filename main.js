@@ -264,15 +264,11 @@ function updateBar() {
   bookmark.setAttribute("aria-pressed", saved);
   bookmark.title = saved ? "Remove bookmark" : "Bookmark this page";
   bookmark.setAttribute("aria-label", bookmark.title);
-  listMarks.textContent =
-    "Bookmarks (" + Object.keys(book.bookmarks || {}).length + ")";
+  listMarks.textContent = "Bookmarks (" + bookmarkCount(book) + ")";
   for (const row of body.querySelectorAll("[data-book]")) {
     const b = books[row.dataset.book];
     row.textContent =
-      inventory(row.dataset.book, b) +
-      " · " +
-      Object.keys(b.bookmarks || {}).length +
-      " bookmarks";
+      inventory(row.dataset.book, b) + " · " + bookmarkCount(b) + " bookmarks";
   }
 }
 async function indexBooks() {
@@ -351,40 +347,144 @@ bookmark.onclick = () => {
   updateBar();
   persist();
 };
-listMarks.onclick = () => {
+function bookmarkCount(b) {
+  return Object.keys(b.bookmarks || {}).length + (b.spots?.length || 0);
+}
+function drawSpots() {
+  sheet.querySelectorAll(".readingSpot").forEach((el) => el.remove());
+  for (const spot of book.spots || []) {
+    if (spot.page !== book.page) continue;
+    const el = document.createElement("button");
+    el.className = "readingSpot";
+    el.spot = spot;
+    el.title = spot.name || "Reading bookmark · Click to name or remove";
+    el.setAttribute("aria-label", el.title);
+    el.style.left = spot.x * 100 + "%";
+    el.style.top = spot.y * 100 + "%";
+    el.innerHTML =
+      '<svg viewBox="0 0 20 26" aria-hidden="true"><path d="M2 2h16v22l-8-5-8 5Z"/></svg>';
+    el.onclick = (e) => {
+      e.stopPropagation();
+      openBookmarks(spot);
+    };
+    sheet.append(el);
+  }
+}
+// Some browsers reserve Shift + right-click and never fire contextmenu.
+sheet.addEventListener("pointerdown", (event) => {
+  if (
+    event.button !== 2 ||
+    !event.shiftKey ||
+    !(event.ctrlKey || event.metaKey) ||
+    !book
+  )
+    return;
+  event.preventDefault();
+  const existing = event.target.closest(".readingSpot");
+  if (existing) {
+    openBookmarks(existing.spot);
+    return;
+  }
+  const rect = sheet.getBoundingClientRect();
+  const spot = {
+    page: book.page,
+    x: (event.clientX - rect.left) / rect.width,
+    y: (event.clientY - rect.top) / rect.height,
+    name: "",
+  };
+  (book.spots ??= []).push(spot);
+  drawSpots();
+  updateBar();
+  requestPersistence();
+  persist();
+});
+async function jumpToSpot(spot) {
+  const targetBook = book;
+  if (book.page !== spot.page) await go(spot.page);
+  if (book !== targetBook || book.page !== spot.page) return;
+  const marker = [...sheet.querySelectorAll(".readingSpot")].find(
+    (el) => el.spot === spot,
+  );
+  if (!marker) return;
+  const rect = sheet.getBoundingClientRect(),
+    view = desk.getBoundingClientRect();
+  desk.scrollBy(
+    rect.left + rect.width * spot.x - view.left - view.width / 2,
+    rect.top + rect.height * spot.y - view.top - view.height * 0.35,
+  );
+  marker.focus({ preventScroll: true });
+  marker.animate(
+    [
+      { filter: "none" },
+      { filter: "drop-shadow(0 0 7px #ed1237)" },
+      { filter: "none" },
+    ],
+    {
+      duration: 650,
+    },
+  );
+}
+listMarks.onclick = () => openBookmarks();
+function openBookmarks(selected) {
   if (!book) return;
+  hidePreview();
   show("Bookmarks");
-  const pages = Object.keys(book.bookmarks || {});
-  if (!pages.length)
-    body.textContent = "Use the bookmark icon below the PDF to save a page.";
-  for (const page of pages) {
+  const hint = document.createElement("p");
+  hint.textContent =
+    "Ctrl + Shift + right-click on the PDF to mark an exact spot.";
+  body.append(hint);
+  const entries = [
+    ...Object.keys(book.bookmarks || {}).map((page) => ({
+      page: Number(page),
+    })),
+    ...(book.spots || []),
+  ].sort((a, b) => a.page - b.page || (a.y ?? -1) - (b.y ?? -1) || a.x - b.x);
+  let focus;
+  for (const entry of entries) {
+    const { page } = entry;
+    const precise = entry.x !== undefined;
     const row = document.createElement("div");
     row.className = "row markrow";
     const jump = action("Page " + page, () => {
       modal.close();
-      go(page);
+      if (precise) jumpToSpot(entry);
+      else go(page);
     });
+    if (precise) {
+      jump.className = "spotJump";
+      jump.title = "Go to this position";
+    }
     const label = document.createElement("input");
-    label.placeholder = "Add a name";
+    label.placeholder = precise
+      ? Math.round(entry.y * 100) + "% down · Add name"
+      : "Add a name";
     label.setAttribute("aria-label", "Bookmark name for page " + page);
-    label.value = book.bookmarks[page];
+    label.value = precise ? entry.name : book.bookmarks[page];
     label.oninput = () => {
-      book.bookmarks[page] = label.value;
+      if (precise) {
+        entry.name = label.value;
+        drawSpots();
+      } else book.bookmarks[page] = label.value;
       persist();
     };
     const remove = action("Remove", () => {
-      delete book.bookmarks[page];
+      if (precise) {
+        book.spots = book.spots.filter((s) => s !== entry);
+        drawSpots();
+      } else delete book.bookmarks[page];
       row.remove();
       updateBar();
       persist();
-      if (!Object.keys(book.bookmarks).length)
-        body.textContent = "No bookmarks yet.";
     });
     row.append(jump, label, remove);
     body.append(row);
+    if (entry === selected) focus = label;
   }
-};
-
+  if (focus) {
+    focus.focus();
+    focus.select();
+  }
+}
 const expandLookup = $("#expandLookup");
 expandLookup.onclick = () => {
   const expanded = $("#lookup").classList.toggle("expanded");
@@ -529,6 +629,7 @@ function hidePreview() {
   preview.hidden = true;
 }
 function hitAt(event) {
+  if (event.target.closest(".readingSpot")) return;
   const point = event.target.closest(".point");
   if (point) return point.item;
   const page = sheet.getBoundingClientRect();
@@ -604,6 +705,7 @@ sheet.addEventListener("contextmenu", (event) => {
   if (!book || !(event.ctrlKey || event.metaKey)) return;
   event.preventDefault();
   hidePreview();
+  if (event.shiftKey || event.target.closest(".readingSpot")) return;
   const old = event.target.closest(".point")?.item.pin;
   const box = sheet.getBoundingClientRect();
   const pin = old || {
@@ -866,6 +968,7 @@ async function render(reset = true) {
   if (rev !== revision) return;
   sheet.style.width = viewport.width + "px";
   sheet.replaceChildren(canvas, layer);
+  drawSpots();
   content = "";
   nodes = [];
   let previous;
@@ -894,7 +997,8 @@ async function render(reset = true) {
   tip.textContent = content.trim()
     ? "Click a word. Ctrl-click or ⌘-click to add words, or drag to select a phrase. Blue means new."
     : "No selectable text on this page. A scanned PDF needs OCR.";
-  tip.textContent += " Ctrl-right-click to add or edit a drawing point.";
+  tip.textContent +=
+    " Ctrl-right-click for a word point. Ctrl-Shift-right-click for a bookmark.";
   highlight();
   if (reset) {
     desk.scrollTo(0, 0);
@@ -953,7 +1057,7 @@ file.onchange = () => {
 };
 function go(n) {
   book.page = Math.max(1, Math.min(doc.numPages, parseInt(n) || 1));
-  render();
+  return render();
 }
 prev.onclick = () => go(book.page - 1);
 next.onclick = () => go(book.page + 1);

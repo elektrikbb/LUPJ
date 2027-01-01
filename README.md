@@ -35,3 +35,5 @@ In German mode, expand Word type · Wortart and check any applicable word classe
 ## Find in PDF
 
 Click the magnifying glass or press Ctrl+F (⌘F on Mac). Type a word or phrase to search across pages, ignoring capitalization. Enable Whole words to exclude partial matches. Enter and Shift+Enter move forward and back while the input is focused. Escape closes search. Highlights leave the vocabulary controls clickable. Search uses the PDF text layer, including existing OCR. It cannot read text from image-only scans.
+
+Ctrl+Shift+right-click a spot on a PDF to save a red bookmark at that position. Multiple spots can share a page. Click a red marker to name or remove it, or open Bookmarks and choose its page button to return to that spot at the current zoom. The footer icon still toggles a whole-page bookmark.
