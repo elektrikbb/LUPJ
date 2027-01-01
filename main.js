@@ -226,7 +226,10 @@ function renderFamily(t) {
     b.textContent =
       (name === parent ? "Root · " : "") +
       name +
-      (data?.translation ? " — " + data.translation : "");
+      (data?.translation ? " — " + data.translation : "") +
+      (name === parent && data?.types?.length
+        ? " · " + data.types.join(", ")
+        : "");
     b.onclick = () => edit(name);
     family.append(b);
   }
@@ -665,10 +668,12 @@ function fillPreview(item) {
   );
   badge.style.background = colors[status];
   if (data?.translation) glossPart(preview, "glossMeaning", data.translation);
-  if (data?.types?.length) {
-    const tags = glossPart(preview, "glossTypes");
-    for (const type of data.types) glossPart(tags, "glossTag", type);
+  function showTypes(parent, values) {
+    if (!values?.length) return;
+    const tags = glossPart(parent, "glossTypes");
+    for (const type of values) glossPart(tags, "glossTag", type);
   }
+  showTypes(preview, data?.types);
   function section(title) {
     const section = glossPart(preview, "glossSection");
     glossPart(section, "glossLabel", title);
@@ -680,7 +685,12 @@ function fillPreview(item) {
     glossPart(row, "glossForm", term);
     if (meaning) glossPart(row, "glossDefinition", meaning);
   }
-  if (root) related(section("Root"), root, terms[key(root)]?.translation);
+  if (root) {
+    const base = terms[key(root)];
+    const group = section("Root");
+    related(group, root, base?.translation);
+    showTypes(group, base?.types);
+  }
   if (forms.length) {
     const group = section("Related forms");
     for (const v of forms.slice(0, 4)) related(group, v.term, v.translation);

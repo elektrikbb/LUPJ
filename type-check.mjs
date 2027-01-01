@@ -32,18 +32,26 @@ try {
   await adjective.check();
   assert.equal(await groups.nth(1).locator("small").innerText(), "1");
   await adjective.uncheck();
-  for (const v of ["Nomen", "Neutrum (das)"])
+  for (const v of ["Nomen", "Grundform (Lemma)", "Neutrum (das)"])
     await p.check('#wordTypes input[value="' + v + '"]');
   await groups.first().locator("summary").click();
-  assert.equal(await groups.first().locator("small").innerText(), "1");
+  assert.equal(await groups.first().locator("small").innerText(), "2");
   assert.ok(await groups.nth(1).locator("fieldset").isVisible());
   await p.click("#save");
   await p.waitForSelector('#save:has-text("Saved")');
   await p.reload();
   await p.waitForSelector(".ink i");
   await pick();
-  assert.equal(await p.locator("#wordTypes input:checked").count(), 2);
+  assert.equal(await p.locator("#wordTypes input:checked").count(), 3);
   assert.match(await p.innerText("#gloss"), /Neutrum/);
+  const other = await p.locator(".ink i").nth(3).boundingBox();
+  await p.mouse.click(other.x + 4, other.y + 4);
+  await p.fill("#rootWord", "Haus");
+  await p.click("#save");
+  await p.waitForSelector('#save:has-text("Saved")');
+  assert.match(await p.innerText("#family"), /Grundform/);
+  await p.mouse.move(other.x + 4, other.y + 4);
+  assert.match(await p.innerText("#gloss .glossSection"), /Grundform/);
   await p.click("#vocab");
   await p.fill("#body input", "Neutrum");
   await p.waitForSelector('#body button:has-text("Haus")');
@@ -52,7 +60,11 @@ try {
   const data = JSON.parse(
     await readFile(await (await download).path(), "utf8"),
   );
-  assert.deepEqual(data["de:haus"].types, ["Nomen", "Neutrum (das)"]);
+  assert.deepEqual(data["de:haus"].types, [
+    "Nomen",
+    "Grundform (Lemma)",
+    "Neutrum (das)",
+  ]);
   console.log("Word types passed");
 } finally {
   await browser.close();

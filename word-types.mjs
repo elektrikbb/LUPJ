@@ -13,6 +13,8 @@ const groups = {
     "Interjektion",
     "Partikel",
     "Determinativ",
+    "Grundform (Lemma)",
+    "Stammwort",
   ],
   "Nomen und Genus": [
     "Maskulin (der)",
