@@ -1,5 +1,7 @@
 const status = (message) => {
-  const label = document.querySelector("#voiceStatus");
+  const label =
+    document.querySelector("#trainer[open] #practiceVoice") ||
+    document.querySelector("#voiceStatus");
   label.hidden = !message;
   label.textContent = message;
 };
@@ -79,4 +81,12 @@ export async function playVoice(text, language) {
   } catch (error) {
     fallback(error);
   }
+}
+
+export function unloadVoice() {
+  stopVoice();
+  engine?.terminate();
+  engine = null;
+  audio?.close();
+  audio = null;
 }

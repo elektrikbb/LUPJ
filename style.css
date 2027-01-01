@@ -1068,3 +1068,74 @@ label.capital input {
   margin: 0;
   accent-color: #237564;
 }
+#trainer {
+  width: min(590px, 96vw);
+  line-height: 1.5;
+}
+#exitPractice {
+  float: right;
+}
+.filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.filters select {
+  flex: 1;
+  min-width: 108px;
+  max-width: 100%;
+  padding: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+#sourceBook {
+  flex-basis: 100%;
+}
+.drill {
+  background: #edf6f2;
+  border-radius: 14px;
+  text-align: center;
+  padding: 24px 8px 16px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+#position,
+#practiceVoice,
+#trainer small {
+  color: #526963;
+}
+#promptTerm {
+  font: bold 34px Georgia;
+  color: #154f42;
+  margin: 10px 0 4px;
+}
+#tools .row {
+  justify-content: center;
+  margin: 22px 0 12px;
+  flex-wrap: wrap;
+}
+#turn {
+  justify-content: space-between;
+  font-size: 13px;
+  text-align: center;
+}
+#feedback {
+  min-height: 22px;
+  font-weight: 600;
+  color: #154f42;
+}
+#record.live {
+  background: #ab3737;
+}
+@media (max-width: 520px) {
+  header strong {
+    font-size: 0;
+    gap: 0;
+  }
+  header nav {
+    gap: 1px;
+  }
+  #trainer {
+    padding: 16px;
+  }
+}

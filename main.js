@@ -1,3 +1,4 @@
+import { openPractice } from "./practice.js";
 import { playVoice, stopVoice } from "./speech.js";
 import { setupFind } from "./find.mjs";
 import { wordTypes } from "./word-types.mjs";
@@ -11,6 +12,7 @@ import {
   BookOpen,
   BookOpenText,
   Library,
+  Mic,
   Layers,
   Plus,
   Minus,
@@ -74,6 +76,7 @@ const icons = () =>
       BookOpen,
       BookOpenText,
       Library,
+      Mic,
       Layers,
       Plus,
       Minus,
@@ -363,9 +366,9 @@ const stats = $("#stats"),
 const progress = new Map();
 let indexing = false;
 const wordLists = new Map();
-function inventory(k, b) {
+function bookCounts(k, b) {
   const list = wordLists.get(k + ":" + b.language);
-  if (!list) return progress.get(k) || "Counting words…";
+  if (!list) return null;
   const counts = new Map(list);
   const prefix = b.language + ":";
   for (const join of b.joins || []) {
@@ -386,6 +389,13 @@ function inventory(k, b) {
   for (const point of b.points || [])
     if (point.language === b.language)
       counts.set(point.term.toLocaleLowerCase(b.language), 1);
+  return counts;
+}
+$("#practice").onclick = () => openPractice(terms, books, bookCounts, statuses);
+function inventory(k, b) {
+  const counts = bookCounts(k, b);
+  if (!counts) return progress.get(k) || "Counting words…";
+  const prefix = b.language + ":";
   let unique = 0,
     defined = 0;
   for (const [t, count] of counts) {

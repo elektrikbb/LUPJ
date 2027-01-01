@@ -47,3 +47,9 @@ Click a word and select Ignore this one to hide the highlight, hover preview and
 The word and root speakers use [Piper Thorsten medium](https://huggingface.co/rhasspy/piper-voices/tree/main/de/de_DE/thorsten/medium) (CC0 training data), [espeak-phonemizer](https://www.npmjs.com/package/espeak-phonemizer) and ONNX Runtime Web. The first German playback loads the engine and stores the 63 MB model in IndexedDB when available. Speech runs in a worker on your device. Dictionary lookups are separate. Long passages over 300 characters and other languages use device speech.
 
 The npm build and dev scripts use curl and sha256sum to provision the pinned model. Run APP_URL=http://localhost:4173 node voice-check.mjs against npm run preview with Chromium installed.
+
+### German pronunciation practice
+
+Open Practice and choose saved German vocabulary, a book, familiarity level or word type. Listen plays the reference voice. Record allows up to five seconds and stops the microphone before processing. Replay mine plays the current attempt. Word matches compare the transcript to the term ignoring capitalization and punctuation. Short words and homophones can be misrecognized. Counts are independent of vocabulary familiarity.
+
+[Whisper Tiny multilingual](https://huggingface.co/Xenova/whisper-tiny) runs locally via Transformers.js and single-threaded ONNX Runtime Web. The first recording loads about 42 MB of model files plus the runtime. Model files and per-word results are stored in IndexedDB. Audio is held in memory only. Closing Practice releases both speech workers. The build verifies the model assets against whisper.sha256. Run APP_URL=http://localhost:4173 node practice-check.mjs against npm run preview for a synthetic microphone test.
