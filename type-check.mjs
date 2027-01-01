@@ -26,6 +26,12 @@ try {
   assert.equal(await groups.count(), 8);
   assert.equal(await p.locator("#wordTypes details[open]").count(), 0);
   for (const i of [0, 1]) await groups.nth(i).locator("summary").click();
+  const adjective = groups
+    .nth(1)
+    .getByLabel("Substantiviertes Adjektiv", { exact: true });
+  await adjective.check();
+  assert.equal(await groups.nth(1).locator("small").innerText(), "1");
+  await adjective.uncheck();
   for (const v of ["Nomen", "Neutrum (das)"])
     await p.check('#wordTypes input[value="' + v + '"]');
   await groups.first().locator("summary").click();

@@ -20,6 +20,7 @@ const groups = {
     "Neutrum (das)",
     "Eigenname",
     "Substantivierung",
+    "Substantiviertes Adjektiv",
     "Pluralwort",
   ],
   Verben: [
