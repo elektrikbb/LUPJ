@@ -87,6 +87,7 @@ const groups = {
     "Mit Dativ",
     "Mit Genitiv",
   ],
+  "Kasus (grammatical case)": ["Nominativ", "Akkusativ", "Dativ", "Genitiv"],
   "Weitere Einträge": [
     "Abkürzung",
     "Präfix",

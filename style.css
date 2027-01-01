@@ -1055,3 +1055,16 @@ article a {
   border: 1px solid var(--line);
   font-size: 12px;
 }
+label.capital {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  font-size: 12px;
+  cursor: pointer;
+}
+label.capital input {
+  width: auto;
+  margin: 0;
+  accent-color: #237564;
+}

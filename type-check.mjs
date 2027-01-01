@@ -21,9 +21,12 @@ try {
     await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
   }
   await pick();
+  assert.equal(await p.innerText("#word"), "haus");
+  await p.check("#capital");
+  assert.equal(await p.innerText("#word"), "Haus");
   await p.click("#wordTypes > summary");
   const groups = p.locator("#wordTypes details");
-  assert.equal(await groups.count(), 8);
+  assert.equal(await groups.count(), 9);
   assert.equal(await p.locator("#wordTypes details[open]").count(), 0);
   for (const i of [0, 1]) await groups.nth(i).locator("summary").click();
   const adjective = groups
@@ -34,6 +37,11 @@ try {
   await adjective.uncheck();
   for (const v of ["Nomen", "Grundform (Lemma)", "Neutrum (das)"])
     await p.check('#wordTypes input[value="' + v + '"]');
+  await p
+    .getByText("Kasus (grammatical case)", { exact: false })
+    .first()
+    .click();
+  await p.check('#wordTypes input[value="Dativ"]');
   await groups.first().locator("summary").click();
   assert.equal(await groups.first().locator("small").innerText(), "2");
   assert.ok(await groups.nth(1).locator("fieldset").isVisible());
@@ -42,11 +50,17 @@ try {
   await p.reload();
   await p.waitForSelector(".ink i");
   await pick();
-  assert.equal(await p.locator("#wordTypes input:checked").count(), 3);
+  assert.equal(await p.locator("#wordTypes input:checked").count(), 4);
   assert.match(await p.innerText("#gloss"), /Neutrum/);
   const other = await p.locator(".ink i").nth(3).boundingBox();
   await p.mouse.click(other.x + 4, other.y + 4);
   await p.fill("#rootWord", "Haus");
+  await p.click("#rootTitle");
+  assert.ok(await p.isChecked("#rootCapital"));
+  await p.uncheck("#rootCapital");
+  assert.equal(await p.inputValue("#rootWord"), "haus");
+  await p.check("#rootCapital");
+  assert.ok(await p.isChecked('#rootTypes input[value="Dativ"]'));
   await p.click("#save");
   await p.waitForSelector('#save:has-text("Saved")');
   assert.match(await p.innerText("#family"), /Grundform/);
@@ -64,6 +78,7 @@ try {
     "Nomen",
     "Grundform (Lemma)",
     "Neutrum (das)",
+    "Dativ",
   ]);
   console.log("Word types passed");
 } finally {

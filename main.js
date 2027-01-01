@@ -161,6 +161,14 @@ let doc,
   nodes = [],
   revision = 0;
 const key = (t) => lang.value + ":" + t.toLocaleLowerCase(lang.value);
+const capital = $("#capital"),
+  rootCapital = $("#rootCapital");
+function spelling(t, upper = terms[key(t)]?.capital) {
+  const lower = t.toLocaleLowerCase(lang.value);
+  return upper
+    ? lower.charAt(0).toLocaleUpperCase(lang.value) + lower.slice(1)
+    : lower;
+}
 async function persist() {
   try {
     await set(stateKey, {
@@ -249,6 +257,7 @@ function rootValues() {
     notes: $("#rootNotes").value,
     example: $("#rootExample").value,
     root: cleanTerm($("#rootParent").value),
+    capital: rootCapital.checked,
     types: rootTypes.get(),
     status: rootStatus,
   };
@@ -259,7 +268,8 @@ function loadRoot(reset = false) {
     rootEditor.open = false;
     $("#rootTypes").open = false;
   } else if (rootDirty) rootDrafts.set(rootDraftKey, rootValues());
-  const name = cleanTerm(rootField.value);
+  const raw = cleanTerm(rootField.value);
+  const name = spelling(raw, rootDrafts.get(key(raw))?.capital);
   rootDraftKey = key(name);
   rootDirty = rootDrafts.has(rootDraftKey);
   rootEditor.hidden = !name || rootDraftKey === key(word.textContent);
@@ -275,6 +285,7 @@ function loadRoot(reset = false) {
   $("#rootExample").value = data.example || "";
   $("#rootParent").value = data.root || "";
   $("#rootTypes").hidden = lang.value !== "de";
+  rootCapital.checked = !!data.capital;
   rootTypes.set(data.types);
   selectRootLevel(data.status ?? 0);
   $("#rootDict").hidden = lang.value !== "de";
@@ -282,9 +293,15 @@ function loadRoot(reset = false) {
   $("#rootWiki").href =
     "https://en.wiktionary.org/wiki/" + encodeURIComponent(name);
 }
+rootCapital.onchange = () => {
+  rootChanged();
+  rootField.value = spelling(cleanTerm(rootField.value), rootCapital.checked);
+  loadRoot();
+};
 rootField.addEventListener("input", () => loadRoot());
 $("#saveBoth").onclick = () => save.click();
-$("#rootSpeak").onclick = () => pronounce(cleanTerm(rootField.value));
+$("#rootSpeak").onclick = () =>
+  pronounce(spelling(cleanTerm(rootField.value), rootCapital.checked));
 
 let relatives = new Map();
 function rebuildFamilies() {
@@ -292,10 +309,10 @@ function rebuildFamilies() {
   const options = new Map();
   for (const [k, v] of Object.entries(terms)) {
     if (!k.startsWith(lang.value + ":")) continue;
-    options.set(k, v.term);
+    options.set(k, spelling(v.term));
     if (!v.root) continue;
     const parent = key(v.root);
-    options.set(parent, v.root);
+    options.set(parent, spelling(v.root));
     if (!relatives.has(parent)) relatives.set(parent, []);
     relatives.get(parent).push(v);
   }
@@ -315,7 +332,7 @@ function renderFamily(t) {
     const data = terms[key(name)];
     b.textContent =
       (name === parent ? "Root · " : "") +
-      name +
+      spelling(name) +
       (data?.translation ? " — " + data.translation : "") +
       (name === parent && data?.types?.length
         ? " · " + data.types.join(", ")
@@ -640,6 +657,7 @@ function configureJoin(parts, separators) {
         "",
       );
       const previous = word.textContent;
+      const previousCapital = capital.checked;
       const previousTypes = types.get();
       const rootDraft = rootDirty ? rootValues() : null;
       const fields = [meaning.value, note.value, rootField.value, level];
@@ -650,6 +668,8 @@ function configureJoin(parts, separators) {
           rootDrafts.set(key(cleanTerm(rootField.value)), rootDraft);
         loadRoot();
         types.set(previousTypes);
+        capital.checked = previousCapital;
+        updateLinks();
         choose(fields[3]);
       }
     };
@@ -701,6 +721,24 @@ $("#restorePage").onclick = () => {
   const { term, parts, example } = ignoredSelection;
   changePageIgnore(term, false, parts, example);
 };
+function updateLinks() {
+  const t = spelling(word.textContent, capital.checked);
+  word.textContent = t;
+  german(t, lang.value, provider);
+  dict.href = "https://en.wiktionary.org/wiki/" + encodeURIComponent(t);
+  translate.href =
+    "https://translate.google.com/?sl=" +
+    lang.value +
+    "&tl=" +
+    (lang.value === "en" ? "es" : "en") +
+    "&text=" +
+    encodeURIComponent(t) +
+    "&op=translate";
+}
+capital.onchange = () => {
+  updateLinks();
+  save.textContent = "Save term";
+};
 function edit(t, example = "", parts = [], separators) {
   stopVoice();
   const pageWord =
@@ -731,7 +769,7 @@ function edit(t, example = "", parts = [], separators) {
       "picked",
       parts.some((part) => part.start === b.item.start),
     );
-  german(t, lang.value, provider);
+  if (!t) german("", lang.value, provider);
   panel.hidden = save.hidden = !t;
   $("#emptyTerm").hidden = tip.hidden = Boolean(t);
   if (suppressed) tip.hidden = true;
@@ -739,23 +777,16 @@ function edit(t, example = "", parts = [], separators) {
   const data = terms[key(t)];
   typePanel.hidden = lang.value !== "de";
   types.set(data?.types);
+  capital.checked = !!data?.capital;
   word.textContent = t;
+  updateLinks();
   meaning.value = data?.translation || "";
-  rootField.value = data?.root || "";
+  rootField.value = spelling(data?.root || "");
   loadRoot(true);
   renderFamily(t);
   note.value = data?.notes || "";
   choose(data?.status ?? 0);
   remove.hidden = !data;
-  dict.href = "https://en.wiktionary.org/wiki/" + encodeURIComponent(t);
-  translate.href =
-    "https://translate.google.com/?sl=" +
-    lang.value +
-    "&tl=" +
-    (lang.value === "en" ? "es" : "en") +
-    "&text=" +
-    encodeURIComponent(t) +
-    "&op=translate";
   context.textContent = example || data?.example || "No sentence saved.";
   const off = context.textContent.toLowerCase().indexOf(t.toLowerCase());
   if (off >= 0) {
@@ -804,7 +835,7 @@ function fillPreview(item) {
   if (!item.pin && !data && !forms.length) return false;
   preview.replaceChildren();
   const head = glossPart(preview, "glossHead");
-  glossPart(head, "glossTerm", item.term);
+  glossPart(head, "glossTerm", spelling(item.term));
   const status = data?.status ?? 0;
   const badge = glossPart(
     head,
@@ -833,12 +864,13 @@ function fillPreview(item) {
   if (root) {
     const base = terms[key(root)];
     const group = section("Root");
-    related(group, root, base?.translation);
+    related(group, spelling(root), base?.translation);
     showTypes(group, base?.types);
   }
   if (forms.length) {
     const group = section("Related forms");
-    for (const v of forms.slice(0, 4)) related(group, v.term, v.translation);
+    for (const v of forms.slice(0, 4))
+      related(group, spelling(v.term), v.translation);
     if (forms.length > 4)
       glossPart(
         group,
@@ -1049,12 +1081,15 @@ document.addEventListener("selectionchange", select);
 save.onclick = async () => {
   requestPersistence();
   const term = word.textContent;
-  const root = rootField.value.trim().replace(/\s+/g, " ");
+  const root = spelling(
+    cleanTerm(rootField.value),
+    rootDirty ? rootCapital.checked : undefined,
+  );
   const rootRecord =
     root && rootDirty && key(root) === rootDraftKey
       ? {
           ...terms[key(root)],
-          term: terms[key(root)]?.term || root,
+          term: root,
           ...rootValues(),
         }
       : null;
@@ -1083,6 +1118,7 @@ save.onclick = async () => {
     book.joins = [...(book.joins || []).filter((j) => !overlaps(j)), link];
   }
   terms[key(term)] = {
+    capital: capital.checked,
     types: types.get(),
     localJoin: terms[key(term)]?.localJoin ?? Boolean(link),
     root,
@@ -1338,7 +1374,7 @@ function vocabularyImport() {
         continue;
       }
       terms[k] = {
-        term,
+        term: term.toLocaleLowerCase("de"),
         translation,
         status: 1,
         notes: "",
@@ -1389,12 +1425,12 @@ vocab.onclick = () => {
   body.append(search);
   const rows = items.map((v) =>
     action(
-      v.term +
+      spelling(v.term) +
         " — " +
         v.translation +
         " · " +
         statuses[v.status] +
-        (v.root ? " · Root " + v.root : "") +
+        (v.root ? " · Root " + spelling(v.root) : "") +
         (v.types?.length ? " · " + v.types.join(", ") : ""),
       () => {
         modal.close();
