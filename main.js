@@ -196,6 +196,79 @@ automatic.onchange = () => {
 const rootField = $("#rootWord"),
   family = $("#family"),
   suggestions = $("#roots");
+const rootEditor = $("#rootEditor"),
+  rootLevels = $("#rootLevels");
+let rootStatus = 0,
+  rootDraftKey = "",
+  rootDirty = false;
+const rootDrafts = new Map();
+const cleanTerm = (t) => t.trim().replace(/\s+/g, " ");
+function rootChanged() {
+  rootDirty = true;
+  save.textContent = "Save both";
+}
+const rootTypes = wordTypes($("#rootTypes"), rootChanged);
+function selectRootLevel(i) {
+  rootStatus = i;
+  [...rootLevels.children].forEach((button, n) => {
+    button.classList.toggle("chosen", n === i);
+    button.setAttribute("aria-pressed", n === i);
+  });
+}
+[...levels.children].forEach((el, i) => {
+  const b = el.cloneNode(true);
+  b.setAttribute("aria-label", "Root status " + statuses[i]);
+  b.onclick = () => {
+    selectRootLevel(i);
+    rootChanged();
+  };
+  rootLevels.append(b);
+});
+for (const field of rootEditor.querySelectorAll("textarea,#rootParent"))
+  field.oninput = rootChanged;
+function rootValues() {
+  return {
+    translation: $("#rootMeaning").value,
+    notes: $("#rootNotes").value,
+    example: $("#rootExample").value,
+    root: cleanTerm($("#rootParent").value),
+    types: rootTypes.get(),
+    status: rootStatus,
+  };
+}
+function loadRoot(reset = false) {
+  if (reset) {
+    rootDrafts.clear();
+    rootEditor.open = false;
+    $("#rootTypes").open = false;
+  } else if (rootDirty) rootDrafts.set(rootDraftKey, rootValues());
+  const name = cleanTerm(rootField.value);
+  rootDraftKey = key(name);
+  rootDirty = rootDrafts.has(rootDraftKey);
+  rootEditor.hidden = !name || rootDraftKey === key(word.textContent);
+  if (rootEditor.hidden) return;
+  const saved = terms[rootDraftKey];
+  const data = rootDrafts.get(rootDraftKey) || saved || {};
+  $("#rootTitle").textContent =
+    (saved ? "Edit root · " : "Define root · ") +
+    name +
+    (data.translation ? " — " + data.translation : "");
+  $("#rootMeaning").value = data.translation || "";
+  $("#rootNotes").value = data.notes || "";
+  $("#rootExample").value = data.example || "";
+  $("#rootParent").value = data.root || "";
+  $("#rootTypes").hidden = lang.value !== "de";
+  rootTypes.set(data.types);
+  selectRootLevel(data.status ?? 0);
+  $("#rootDict").hidden = lang.value !== "de";
+  $("#rootDict").href = "https://www.dict.cc/?s=" + encodeURIComponent(name);
+  $("#rootWiki").href =
+    "https://en.wiktionary.org/wiki/" + encodeURIComponent(name);
+}
+rootField.addEventListener("input", () => loadRoot());
+$("#saveBoth").onclick = () => save.click();
+$("#rootSpeak").onclick = () => pronounce(cleanTerm(rootField.value));
+
 let relatives = new Map();
 function rebuildFamilies() {
   relatives = new Map();
@@ -550,10 +623,14 @@ function configureJoin(parts, separators) {
       );
       const previous = word.textContent;
       const previousTypes = types.get();
+      const rootDraft = rootDirty ? rootValues() : null;
       const fields = [meaning.value, note.value, rootField.value, level];
       edit(t, context.textContent, parts, next);
       if (!terms[key(previous)] && !terms[key(t)]) {
         [meaning.value, note.value, rootField.value] = fields;
+        if (rootDraft)
+          rootDrafts.set(key(cleanTerm(rootField.value)), rootDraft);
+        loadRoot();
         types.set(previousTypes);
         choose(fields[3]);
       }
@@ -598,6 +675,7 @@ function edit(t, example = "", parts = [], separators) {
   word.textContent = t;
   meaning.value = data?.translation || "";
   rootField.value = data?.root || "";
+  loadRoot(true);
   renderFamily(t);
   note.value = data?.notes || "";
   choose(data?.status ?? 0);
@@ -901,8 +979,21 @@ save.onclick = async () => {
   requestPersistence();
   const term = word.textContent;
   const root = rootField.value.trim().replace(/\s+/g, " ");
+  const rootRecord =
+    root && rootDirty && key(root) === rootDraftKey
+      ? {
+          ...terms[key(root)],
+          term: terms[key(root)]?.term || root,
+          ...rootValues(),
+        }
+      : null;
   const visited = new Set([key(term)]);
-  for (let t = root; t; t = terms[key(t)]?.root) {
+  for (
+    let t = root;
+    t;
+    t =
+      rootRecord && key(t) === key(root) ? rootRecord.root : terms[key(t)]?.root
+  ) {
     if (visited.has(key(t))) {
       alert("Choose a different root to avoid a circular link.");
       rootField.focus();
@@ -910,6 +1001,7 @@ save.onclick = async () => {
     }
     visited.add(key(t));
   }
+  if (rootRecord) terms[key(root)] = rootRecord;
   const link = draftJoin && { ...draftJoin, term };
   if (link) {
     const overlaps = (j) =>
@@ -952,13 +1044,14 @@ remove.onclick = () => {
     edit("");
   }
 };
-speak.onclick = () => {
-  const u = new SpeechSynthesisUtterance(word.textContent);
+speak.onclick = () => pronounce(word.textContent);
+function pronounce(text) {
+  const u = new SpeechSynthesisUtterance(text);
   u.lang = lang.value === "de" ? "de-DE" : lang.value;
   u.onerror = () => alert("No voice available for this language.");
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
-};
+}
 lights.onclick = () => {
   lights.classList.toggle("active");
   highlight();

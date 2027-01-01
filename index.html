@@ -168,6 +168,47 @@
             placeholder="Type or choose a base form"
           /><datalist id="roots"></datalist>
         </div>
+        <details id="rootEditor" hidden>
+          <summary id="rootTitle"></summary>
+          <div class="row">
+            <button id="rootSpeak" title="Listen to root">Listen</button>
+            <a id="rootDict" target="_blank" rel="noopener noreferrer"
+              >dict.cc ↗</a
+            >
+            <a id="rootWiki" target="_blank" rel="noopener noreferrer"
+              >Wiktionary ↗</a
+            >
+          </div>
+          <div
+            id="rootLevels"
+            role="group"
+            aria-label="Root learning status"
+          ></div>
+          <label for="rootMeaning">Translation</label>
+          <textarea
+            id="rootMeaning"
+            rows="1"
+            placeholder="Root translation"
+          ></textarea>
+          <details id="rootTypes">
+            <summary>Word type · Wortart<span></span></summary>
+          </details>
+          <label for="rootParent">Further root</label>
+          <input
+            id="rootParent"
+            list="roots"
+            placeholder="Optional base form"
+          />
+          <label for="rootNotes">Notes</label>
+          <textarea id="rootNotes" rows="1" placeholder="Root notes"></textarea>
+          <label for="rootExample">Example</label>
+          <textarea
+            id="rootExample"
+            rows="2"
+            placeholder="Example sentence"
+          ></textarea>
+          <button id="saveBoth" class="primary">Save term and root</button>
+        </details>
         <div id="family"></div>
         <div class="shortField">
           <label for="note">Notes</label
