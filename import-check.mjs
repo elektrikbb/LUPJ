@@ -59,6 +59,7 @@ try {
   await p
     .locator("#translationReview label")
     .filter({ hasText: "dwelling" })
+    .filter({ hasNotText: "Combine" })
     .click();
   await p.click("text=Apply import");
   await p.waitForSelector("text=1 updated");
@@ -74,6 +75,35 @@ try {
   });
   assert.deepEqual(after["de:gehen"], before["de:gehen"]);
   assert.equal(after["de:tür"].status, 1);
+  await p.click("#importTerms summary");
+  await p.fill(
+    "#importTerms textarea",
+    "sie she\nSie they\nsie she\nHaus home",
+  );
+  await p.click("#importTerms button.primary");
+  for (const label of await p
+    .locator("#translationReview label")
+    .filter({ hasText: "Combine" })
+    .all())
+    await label.click();
+  await p.click("text=Apply import");
+  await p.waitForSelector("text=Imported 1 German word · 1 updated");
+  const combined = await exported();
+  assert.equal(combined["de:sie"].translation, "she / they");
+  assert.deepEqual(combined["de:haus"], {
+    ...after["de:haus"],
+    translation: "dwelling / home",
+  });
+  await p.click("#importTerms summary");
+  await p.fill("#importTerms textarea", "sie they\nsie you");
+  await p.click("#importTerms button.primary");
+  await p
+    .locator("#translationReview label")
+    .filter({ hasText: "Combine" })
+    .click();
+  await p.click("text=Apply import");
+  await p.waitForSelector("text=Imported 0 German words · 1 updated");
+  assert.equal((await exported())["de:sie"].translation, "she / they / you");
   console.log("Import and metadata preservation passed");
 } finally {
   await browser.close();

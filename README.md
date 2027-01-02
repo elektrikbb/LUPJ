@@ -60,4 +60,4 @@ Practice requests browser echo cancellation, noise suppression and voice isolati
 
 ### Reviewing pasted vocabulary
 
-Under Vocabulary, open Import German vocabulary and paste one German word and its English translation per line. If a meaning differs, choose Saved or Pasted for each word, then select Apply import. Saved meanings are selected by default. Multiple pasted meanings for a new word are also offered as alternatives. Back to paste lets you edit the list before anything is written. Existing entries keep every field except the chosen translation. New entries start at level 1.
+Under Vocabulary, open Import German vocabulary and paste one German word and its English translation per line. If a meaning differs, choose Saved, Pasted or Combine (for example, she / they) for each word, then select Apply import. Saved meanings are selected by default. Multiple pasted meanings for a new word are also offered as alternatives. Back to paste lets you edit the list before anything is written. Existing entries keep every field except the chosen translation. New entries start at level 1.

@@ -1489,12 +1489,27 @@ function vocabularyImport() {
       if (saved) option("Saved", current, true);
       for (const translation of translations)
         option("Pasted", translation, !choices.has(k));
+      const senses = new Set(
+        [current, ...translations].flatMap((value) =>
+          value
+            .split(/\s+\/\s+/u)
+            .map((part) => part.trim())
+            .filter(Boolean),
+        ),
+      );
+      const combined = [...senses].join(" / ");
+      if (
+        senses.size > 1 &&
+        combined !== current &&
+        !translations.has(combined)
+      )
+        option("Combine", combined, false);
       review.append(field);
     }
     if (!conflicts) return false;
     const title = document.createElement("p");
     title.textContent =
-      "Choose one meaning per word. Only the translation changes for existing words.";
+      "Choose a translation or combine meanings for each word. Only the translation changes for existing words.";
     review.prepend(title);
     review.hidden = back.hidden = false;
     input.hidden = true;
