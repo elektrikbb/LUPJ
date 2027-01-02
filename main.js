@@ -1421,71 +1421,148 @@ function vocabularyImport() {
   const form = document.createElement("details");
   form.id = "importTerms";
   form.innerHTML = `<summary>Import German vocabulary</summary>
- <p>One German word per line, followed by a space and its English meaning. New words start at level 1. Existing entries are skipped.</p>
+ <p>Paste one German word and its English meaning per line. New words start at level 1. You can review conflicting translations before saving.</p>
  <textarea rows="6" aria-label="German and English pairs" placeholder="Haus house&#10;gehen to go"></textarea>
- <button class="primary">Import</button>`;
+ <div id="translationReview" hidden></div>
+ <div class="row"><button class="primary">Import</button><button hidden>Back to paste</button></div>`;
   const input = form.querySelector("textarea"),
-    submit = form.querySelector("button");
-  submit.onclick = async () => {
-    const added = [];
-    let skipped = 0;
-    for (const line of input.value.split(/\r\n?|\n/)) {
-      if (!line.trim()) continue;
-      const pair = line.trim().match(/^(\S+)\s+(.+)$/u);
-      if (!pair) {
-        skipped++;
-        continue;
-      }
-      const [, raw, translation] = pair;
-      const term = cleanTerm(raw);
-      if (!term) {
-        skipped++;
-        continue;
-      }
-      const k = "de:" + term.toLocaleLowerCase("de");
-      if (terms[k]) {
-        skipped++;
-        continue;
-      }
-      terms[k] = {
-        term: term.toLocaleLowerCase("de"),
-        translation,
-        status: 1,
-        notes: "",
-        root: "",
-        types: [],
-        example: "",
-      };
-      added.push(k);
-    }
-    if (added.length) {
-      submit.disabled = true;
-      requestPersistence();
-      if (!(await persist())) {
-        for (const k of added) delete terms[k];
-        submit.disabled = false;
-        return;
-      }
-      highlight();
-      if (
-        !panel.hidden &&
-        added.includes(key(word.textContent)) &&
-        !meaning.value &&
-        !note.value &&
-        !rootField.value &&
-        !types.get().length &&
-        level === 0
-      )
-        edit(word.textContent, context.textContent, selectionParts);
-      vocab.onclick();
-    }
-    $("#importResult").textContent =
-      "Imported " + added.length + " German words · " + skipped + " skipped";
-  };
+    review = form.querySelector("#translationReview"),
+    [submit, back] = form.querySelectorAll("button");
   const result = document.createElement("div");
   result.id = "importResult";
   result.setAttribute("role", "status");
   body.append(form, result);
+
+  let choices, lines;
+  back.onclick = () => {
+    choices = null;
+    review.replaceChildren();
+    review.hidden = back.hidden = true;
+    input.hidden = false;
+    submit.textContent = "Import";
+    input.focus();
+  };
+  function prepare() {
+    lines = 0;
+    choices = new Map();
+    const pairs = new Map();
+    for (const line of input.value.split(/\r\n?|\n/)) {
+      if (!line.trim()) continue;
+      lines++;
+      const pair = line.trim().match(/^(\S+)\s+(.+)$/u);
+      if (!pair) continue;
+      const term = cleanTerm(pair[1]).toLocaleLowerCase("de");
+      if (!term) continue;
+      const k = "de:" + term;
+      if (!pairs.has(k)) pairs.set(k, new Set());
+      pairs.get(k).add(pair[2]);
+    }
+    let conflicts = 0;
+    for (const [k, translations] of pairs) {
+      const saved = terms[k];
+      const current = saved?.translation || "";
+      translations.delete(current);
+      if (!translations.size) continue;
+      if (!saved && translations.size === 1) {
+        choices.set(k, translations.values().next().value);
+        continue;
+      }
+      const field = document.createElement("fieldset");
+      const legend = document.createElement("legend");
+      legend.textContent = saved?.term || k.slice(3);
+      field.append(legend);
+      const group = "translation-" + conflicts++;
+      function option(source, value, checked) {
+        const label = document.createElement("label");
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = group;
+        radio.checked = checked;
+        const tag = document.createElement("b");
+        tag.textContent = source;
+        label.append(radio, tag, value || "(empty)");
+        const select = () => choices.set(k, value);
+        radio.onchange = select;
+        if (checked) select();
+        field.append(label);
+      }
+      if (saved) option("Saved", current, true);
+      for (const translation of translations)
+        option("Pasted", translation, !choices.has(k));
+      review.append(field);
+    }
+    if (!conflicts) return false;
+    const title = document.createElement("p");
+    title.textContent =
+      "Choose one meaning per word. Only the translation changes for existing words.";
+    review.prepend(title);
+    review.hidden = back.hidden = false;
+    input.hidden = true;
+    submit.textContent = "Apply import";
+    review.scrollTop = 0;
+    return true;
+  }
+  submit.onclick = async () => {
+    result.textContent = "";
+    if (!choices && prepare()) return;
+    const before = new Map();
+    let added = 0;
+    for (const [k, translation] of choices) {
+      const saved = terms[k];
+      if (saved && (saved.translation || "") === translation) continue;
+      before.set(k, saved);
+      if (!saved) added++;
+      terms[k] = saved
+        ? { ...saved, translation }
+        : {
+            term: k.slice(3),
+            translation,
+            status: 1,
+            notes: "",
+            root: "",
+            types: [],
+            example: "",
+          };
+    }
+    const updated = before.size - added;
+    if (before.size) {
+      submit.disabled = back.disabled = true;
+      requestPersistence();
+      if (!(await persist())) {
+        for (const [k, old] of before)
+          if (old) terms[k] = old;
+          else delete terms[k];
+        submit.disabled = back.disabled = false;
+        choices = null;
+        back.onclick();
+        return;
+      }
+      highlight();
+      if (!panel.hidden) {
+        const active = key(word.textContent);
+        if (
+          before.has(active) &&
+          meaning.value === (before.get(active)?.translation || "")
+        ) {
+          meaning.value = terms[active].translation;
+          if (!before.get(active) && level === 0) choose(1);
+          remove.hidden = false;
+        }
+        if (before.has(rootDraftKey) && !rootDirty) loadRoot();
+        renderFamily(word.textContent);
+      }
+      vocab.onclick();
+    } else back.onclick();
+    $("#importResult").textContent =
+      "Imported " +
+      added +
+      " German word" +
+      (added === 1 ? "" : "s") +
+      (updated ? " · " + updated + " updated" : "") +
+      " · " +
+      (lines - before.size) +
+      " skipped";
+  };
 }
 
 vocab.onclick = () => {

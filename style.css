@@ -1139,3 +1139,43 @@ label.capital input {
     padding: 16px;
   }
 }
+#translationReview {
+  max-height: 42vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#translationReview fieldset {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 0 0 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#translationReview legend {
+  font-weight: 700;
+  padding: 0 6px;
+}
+#translationReview label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 2px 0;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #20312e;
+  font-weight: 400;
+}
+#translationReview label:has(:checked) {
+  background: #e6f2ec;
+}
+#body #translationReview input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--green);
+  flex-shrink: 0;
+}
+#translationReview b {
+  min-width: 48px;
+  color: var(--green);
+}

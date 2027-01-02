@@ -57,3 +57,7 @@ Open Practice and choose saved German vocabulary, a book, familiarity level or w
 ### Noisy microphones
 
 Practice requests browser echo cancellation, noise suppression and voice isolation where available. The local [RNNoise](https://github.com/xiph/rnnoise) model runs on each clip at 48 kHz before replay and transcription, using [Shiguredo RNNoise WASM](https://github.com/shiguredo/rnnoise-wasm). A short run of speech activity is required before Whisper is called or a result can count. Replay uses the cleaned recording. Whisper receives a 16 kHz copy trimmed around speech. The filter targets fan noise and hiss. Other people speaking can still trigger detection. Very soft speech may require another try.
+
+### Reviewing pasted vocabulary
+
+Under Vocabulary, open Import German vocabulary and paste one German word and its English translation per line. If a meaning differs, choose Saved or Pasted for each word, then select Apply import. Saved meanings are selected by default. Multiple pasted meanings for a new word are also offered as alternatives. Back to paste lets you edit the list before anything is written. Existing entries keep every field except the chosen translation. New entries start at level 1.
